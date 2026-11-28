@@ -1,0 +1,31 @@
+# deps and build
+node_modules/
+.next/
+out/
+build/
+coverage/
+*.tsbuildinfo
+next-env.d.ts
+
+# env (only .env.example is committed)
+.env*
+!.env.example
+
+# tests
+test-results/
+playwright-report/
+blob-report/
+playwright/.cache/
+
+# vercel
+.vercel/
+
+# os and editors
+.DS_Store
+*.log
+.idea/
+.vscode/*
+!.vscode/extensions.json
+
+# claude local settings
+.claude/settings.local.json
