@@ -51,7 +51,8 @@ export const rules = autoreply.table(
   "rules",
   {
     id: id(),
-    mediaId: text("media_id").notNull(),
+    mediaId: text("media_id"),
+    attachPhrase: text("attach_phrase"),
     mediaCaption: text("media_caption"),
     mediaPermalink: text("media_permalink"),
     mediaThumbnailUrl: text("media_thumbnail_url"),

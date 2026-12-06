@@ -3,6 +3,7 @@ import Link from "next/link";
 import { EmptyState } from "@/components/shell/empty-state";
 import { PageHeader } from "@/components/shell/page-header";
 import { AlertPreview } from "@/components/stats/alert-preview";
+import { HomeCharts } from "@/components/stats/home-charts";
 import { NewPostsCard } from "@/components/stats/new-posts-card";
 import { StatsGrid } from "@/components/stats/stats-grid";
 import { WindowSwitch } from "@/components/stats/window-switch";
@@ -69,6 +70,7 @@ export default async function HomePage({
       ) : (
         <>
           <StatsGrid stats={stats} />
+          {stats.matched > 0 ? <HomeCharts stats={stats} /> : null}
           {stats.matched === 0 ? (
             <p className="text-caption text-text-muted">
               quiet {days === 7 ? "week" : "month"}. no matched comments in the

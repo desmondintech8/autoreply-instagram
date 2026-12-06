@@ -1,5 +1,6 @@
 import { FilmReel, PencilSimple } from "@phosphor-icons/react/ssr";
 import Link from "next/link";
+import { DailyLineChart } from "@/components/charts/daily-line-chart";
 import { EventList } from "@/components/events/event-list";
 import {
   OutcomeFilterChips,
@@ -9,11 +10,12 @@ import { captionStart } from "@/components/posts/format";
 import { PostThumbnail } from "@/components/posts/post-thumbnail";
 import { EmptyState } from "@/components/shell/empty-state";
 import { PageHeader } from "@/components/shell/page-header";
-import { StatsGrid } from "@/components/stats/stats-grid";
-import { WindowSwitch } from "@/components/stats/window-switch";
+import { LifetimeRow } from "@/components/stats/lifetime-row";
 import { RuleStatusBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Card, CardTitle } from "@/components/ui/card";
 import { requireOwner } from "@/lib/auth/guard";
+import { getAccount } from "@/lib/db/queries/account";
 import {
   countOutcomeFilters,
   getLatestRuleSnapshot,
@@ -21,8 +23,13 @@ import {
   parseOutcomeFilter,
   parsePage,
 } from "@/lib/db/queries/post-events";
-import { getPostStats, parseWindow } from "@/lib/db/queries/stats";
+import {
+  dailySeries,
+  getLifetimeStats,
+  parseWindow,
+} from "@/lib/db/queries/stats";
 import { getEnv } from "@/lib/env";
+import { getMediaCaption } from "@/lib/meta/media";
 
 // See planning/02-design.md#scr-06-post-detail-event-list
 
@@ -42,12 +49,19 @@ export default async function PostDetailPage({
   const basePath = `/posts/${encodeURIComponent(mediaId)}`;
   const timezone = getEnv().OWNER_TIMEZONE;
 
-  const [rule, stats, result, counts] = await Promise.all([
+  const [rule, stats, series, result, counts] = await Promise.all([
     getLatestRuleSnapshot(mediaId),
-    getPostStats(mediaId, days),
+    getLifetimeStats(mediaId),
+    dailySeries(mediaId),
     listPostEvents(mediaId, filter, page),
     countOutcomeFilters(mediaId),
   ]);
+
+  const media = rule
+    ? null
+    : await getAccount().then((account) =>
+        account ? getMediaCaption(mediaId, account.accessTokenEnc) : null,
+      );
 
   const status = !rule
     ? "none"
@@ -69,13 +83,13 @@ export default async function PostDetailPage({
       />
       <section className="flex items-start gap-3">
         <PostThumbnail
-          url={rule?.mediaThumbnailUrl ?? null}
+          url={rule?.mediaThumbnailUrl ?? media?.thumbnailUrl ?? null}
           alt=""
-          mediaType={rule?.mediaType ?? null}
+          mediaType={rule?.mediaType ?? media?.mediaType ?? null}
         />
         <div className="grid min-w-0 flex-1 gap-2">
           <p className="line-clamp-2 text-body text-text">
-            {captionStart(rule?.mediaCaption ?? null)}
+            {captionStart(rule?.mediaCaption ?? media?.caption ?? null)}
           </p>
           <div className="flex flex-wrap items-center gap-2">
             <RuleStatusBadge status={status} />
@@ -84,9 +98,9 @@ export default async function PostDetailPage({
                 keywords: {rule.keywords.join(", ")}
               </span>
             ) : null}
-            {rule?.mediaPermalink ? (
+            {(rule?.mediaPermalink ?? media?.permalink) ? (
               <a
-                href={rule.mediaPermalink}
+                href={rule?.mediaPermalink ?? media?.permalink ?? undefined}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="text-caption text-text underline"
@@ -111,8 +125,17 @@ export default async function PostDetailPage({
           )}
         </div>
       </section>
-      <WindowSwitch days={days} />
-      <StatsGrid stats={stats} />
+      <LifetimeRow stats={stats} />
+      {series.length > 0 ? (
+        <Card className="grid gap-3">
+          <CardTitle>daily activity</CardTitle>
+          <DailyLineChart points={series} />
+        </Card>
+      ) : (
+        <p className="text-caption text-text-muted">
+          no daily data yet. the chart appears after the first matched comment.
+        </p>
+      )}
       <OutcomeFilterChips
         basePath={basePath}
         active={filter}

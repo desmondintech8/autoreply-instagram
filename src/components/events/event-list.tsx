@@ -116,17 +116,20 @@ export function EventList({
           </li>
         ))}
       </ul>
-      <Table containerClassName="hidden md:block">
+      <Table
+        containerClassName="hidden md:block"
+        className="[&_td]:px-2 [&_th]:px-2"
+      >
         <TableCaption>events for this post, newest first</TableCaption>
         <TableHeader>
           <TableRow>
-            <TableHead>username</TableHead>
+            <TableHead>user</TableHead>
             <TableHead>comment</TableHead>
-            <TableHead>time ({timezone})</TableHead>
+            <TableHead title={`time in ${timezone}`}>time</TableHead>
             <TableHead>outcome</TableHead>
             <TableHead>reason</TableHead>
             <TableHead>clicked</TableHead>
-            <TableHead>public reply</TableHead>
+            <TableHead>reply</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -135,7 +138,7 @@ export function EventList({
               <TableCell>
                 <Username value={item.username} />
               </TableCell>
-              <TableCell className="max-w-72">
+              <TableCell className="max-w-40 truncate lg:max-w-56">
                 <Comment text={item.commentText} lines="line-clamp-1" />
               </TableCell>
               <TableCell>
@@ -144,7 +147,7 @@ export function EventList({
               <TableCell>
                 <OutcomeBadge outcome={item.outcome} />
               </TableCell>
-              <TableCell className="max-w-56 text-caption text-text-muted">
+              <TableCell className="max-w-32 truncate text-caption text-text-muted">
                 {friendlyReason(item.failureReason)}
               </TableCell>
               <TableCell>
