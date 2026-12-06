@@ -7,20 +7,27 @@ import {
   setOutcome,
   setPublicReplyStatus,
 } from "@/lib/db/queries/events";
-import { getLiveRuleByMedia } from "@/lib/db/queries/rules";
+import {
+  attachDraftToMedia,
+  getLiveRuleByMedia,
+  listDrafts,
+  type RuleRecord,
+} from "@/lib/db/queries/rules";
 import { getEnv } from "@/lib/env";
 import { type MessageButton, sendPrivateReply } from "@/lib/meta/client";
+import { getMediaCaption } from "@/lib/meta/media";
 import {
   type CommentChangeValue,
   commentChangeValueSchema,
   type WebhookEvent,
 } from "@/lib/meta/payloads";
+import { pickDraftForPost } from "@/lib/rules/drafts";
 import { matchComment } from "@/lib/rules/matcher";
 import { isExpired, raiseRateLimitAlert, reserveSendSlot } from "./limits";
 import { generateLinkCode } from "./link-code";
 import { postPublicReply } from "./public-reply";
 
-// See planning/01-prd.md#f-005-comment-matching-and-scoping-mvp and planning/decisions.md#D-026
+// See planning/01-prd.md#f-005-comment-matching-and-scoping-mvp, planning/01-prd.md#f-022 and planning/decisions.md#D-026, D-038
 
 export const GATE_PAYLOAD_PREFIX = "gate:";
 const GATE_BUTTON_TITLE = "I followed ✅";
@@ -40,6 +47,31 @@ function parseCommentedAt(value: CommentChangeValue): Date {
   return new Date();
 }
 
+async function resolveRule(
+  mediaId: string,
+  accessTokenEnc: string,
+): Promise<RuleRecord | null> {
+  const live = await getLiveRuleByMedia(mediaId);
+  if (live) return live;
+  const drafts = await listDrafts({ activeOnly: true });
+  if (drafts.length === 0) return null;
+  const post = await getMediaCaption(mediaId, accessTokenEnc);
+  if (!post) return null;
+  const draft = pickDraftForPost(drafts, post.caption, post.timestamp);
+  if (!draft) return null;
+  const attached = await attachDraftToMedia(draft.id, {
+    mediaId,
+    mediaCaption: post.caption,
+    mediaPermalink: post.permalink,
+    mediaThumbnailUrl: post.thumbnailUrl,
+    mediaType: post.mediaType,
+  });
+  if (!attached.ok && attached.reason === "draft_gone") {
+    return resolveRule(mediaId, accessTokenEnc);
+  }
+  return getLiveRuleByMedia(mediaId);
+}
+
 export async function ingestComment(
   event: WebhookEvent,
 ): Promise<CommentJob | null> {
@@ -57,7 +89,7 @@ export async function ingestComment(
   if (!account) return null;
   if (fromId === account.igUserId) return null;
 
-  const rule = await getLiveRuleByMedia(mediaId);
+  const rule = await resolveRule(mediaId, account.accessTokenEnc);
   if (!rule?.values.active) return null;
   const match = matchComment(
     { matchMode: rule.values.matchMode, keywords: rule.values.keywords },

@@ -29,6 +29,13 @@
       "when": 1796555498615,
       "tag": "0003_glossy_wrecking_crew",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796574875215,
+      "tag": "0004_bent_scrambler",
+      "breakpoints": true
     }
   ]
 }

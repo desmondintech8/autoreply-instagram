@@ -1,5 +1,7 @@
 import { FilmReel, InstagramLogo } from "@phosphor-icons/react/ssr";
 import Link from "next/link";
+import { DraftList } from "@/components/drafts/draft-list";
+import { formatPostDate } from "@/components/posts/format";
 import { PostList, type PostRowData } from "@/components/posts/post-list";
 import { RefreshButton } from "@/components/posts/refresh-button";
 import { EmptyState } from "@/components/shell/empty-state";
@@ -7,7 +9,7 @@ import { PageHeader } from "@/components/shell/page-header";
 import { Banner, BannerLead } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { requireOwner } from "@/lib/auth/guard";
-import { listLiveRules } from "@/lib/db/queries/rules";
+import { listDrafts, listLiveRules } from "@/lib/db/queries/rules";
 import { getEnv } from "@/lib/env";
 import { getLatestMedia } from "@/lib/meta/media";
 
@@ -15,10 +17,17 @@ import { getLatestMedia } from "@/lib/meta/media";
 
 export default async function PostsPage() {
   await requireOwner();
-  const [media, liveRules] = await Promise.all([
+  const [media, liveRules, drafts] = await Promise.all([
     getLatestMedia(),
     listLiveRules(),
+    listDrafts(),
   ]);
+  const draftRows = drafts.map((draft) => ({
+    id: draft.id,
+    keywords: draft.values.keywords,
+    attachPhrase: draft.attachPhrase,
+    createdLabel: formatPostDate(draft.createdAt),
+  }));
 
   if (media.status === "not_connected") {
     return (
@@ -75,6 +84,7 @@ export default async function PostsPage() {
           said: {media.message}. showing the ones with rules.
         </Banner>
       ) : null}
+      {draftRows.length > 0 ? <DraftList drafts={draftRows} /> : null}
       {rows.length === 0 ? (
         <EmptyState icon={FilmReel} title="no posts yet">
           no posts found. post a reel, then hit refresh.
