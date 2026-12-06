@@ -104,21 +104,33 @@ export async function PostList({ rows }: { rows: PostRowData[] }) {
         <TableCaption>posts with stats for the last 7 days</TableCaption>
         <TableHeader>
           <TableRow>
-            <TableHead>post</TableHead>
-            <TableHead>rule</TableHead>
-            <TableHead>matched</TableHead>
-            <TableHead>delivered</TableHead>
-            <TableHead className="hidden lg:table-cell">gate pending</TableHead>
-            <TableHead className="hidden lg:table-cell">
-              gate exhausted
+            <TableHead className="px-3">post</TableHead>
+            <TableHead className="px-2">rule</TableHead>
+            <TableHead data-numeric className="px-2">
+              matched
             </TableHead>
-            <TableHead className="hidden lg:table-cell">failed</TableHead>
-            <TableHead className="hidden lg:table-cell">skipped</TableHead>
-            <TableHead className="hidden lg:table-cell">
-              unique clicks
+            <TableHead data-numeric className="px-2">
+              delivered
             </TableHead>
-            <TableHead>click rate</TableHead>
-            <TableHead>
+            <TableHead data-numeric className="hidden px-2 xl:table-cell">
+              pending
+            </TableHead>
+            <TableHead data-numeric className="hidden px-2 xl:table-cell">
+              exhausted
+            </TableHead>
+            <TableHead data-numeric className="hidden px-2 xl:table-cell">
+              failed
+            </TableHead>
+            <TableHead data-numeric className="hidden px-2 xl:table-cell">
+              skipped
+            </TableHead>
+            <TableHead data-numeric className="hidden px-2 xl:table-cell">
+              clicks
+            </TableHead>
+            <TableHead data-numeric className="px-2">
+              rate
+            </TableHead>
+            <TableHead className="w-12 px-2">
               <span className="sr-only">actions</span>
             </TableHead>
           </TableRow>
@@ -134,7 +146,7 @@ export async function PostList({ rows }: { rows: PostRowData[] }) {
                 : `/posts/${encoded}`;
             return (
               <TableRow key={row.mediaId}>
-                <TableCell className="max-w-72">
+                <TableCell className="w-full min-w-40 max-w-0 px-3">
                   <Link
                     href={href}
                     aria-label={`view events: ${start}`}
@@ -158,28 +170,34 @@ export async function PostList({ rows }: { rows: PostRowData[] }) {
                     </span>
                   </Link>
                 </TableCell>
-                <TableCell>
+                <TableCell className="px-2">
                   <RuleStatusBadge status={row.ruleStatus} />
                 </TableCell>
-                <TableCell>{st.matched}</TableCell>
-                <TableCell>{st.delivered}</TableCell>
-                <TableCell className="hidden lg:table-cell">
+                <TableCell data-numeric className="px-2">
+                  {st.matched}
+                </TableCell>
+                <TableCell data-numeric className="px-2">
+                  {st.delivered}
+                </TableCell>
+                <TableCell data-numeric className="hidden px-2 xl:table-cell">
                   {st.gatePending}
                 </TableCell>
-                <TableCell className="hidden lg:table-cell">
+                <TableCell data-numeric className="hidden px-2 xl:table-cell">
                   {st.gateExhausted}
                 </TableCell>
-                <TableCell className="hidden lg:table-cell">
+                <TableCell data-numeric className="hidden px-2 xl:table-cell">
                   {st.failed}
                 </TableCell>
-                <TableCell className="hidden lg:table-cell">
+                <TableCell data-numeric className="hidden px-2 xl:table-cell">
                   {st.skipped}
                 </TableCell>
-                <TableCell className="hidden lg:table-cell">
+                <TableCell data-numeric className="hidden px-2 xl:table-cell">
                   {st.uniqueClicks}
                 </TableCell>
-                <TableCell>{formatClickRate(st)}</TableCell>
-                <TableCell>
+                <TableCell data-numeric className="px-2">
+                  {formatClickRate(st)}
+                </TableCell>
+                <TableCell className="px-2">
                   <Link
                     href={`/posts/${encoded}/edit`}
                     aria-label={`${row.ruleStatus === "none" ? "add rule" : "edit rule"}: ${start}`}
