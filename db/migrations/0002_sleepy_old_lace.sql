@@ -1,0 +1,1 @@
+ALTER TYPE "autoreply"."match_mode" ADD VALUE 'whole_word' BEFORE 'exact';
