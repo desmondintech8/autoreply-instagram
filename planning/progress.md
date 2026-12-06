@@ -1,6 +1,6 @@
 # Progress
 
-Phase: Building (des-build, pure build mode D-035). Plan: planning/build-plan.md. Builders: Sonnet. Current batch: B1 (P0-T01).
+Phase: MVP built on `preview` (2026-12-06, pure build mode D-035). All 16 tasks merged; lint, typecheck, build green. See planning/release-notes.md. Next: owner approves merge to `main`, then Supabase migrate, Vercel deploy, spikes.
 
 | Doc | Status |
 |---|---|
