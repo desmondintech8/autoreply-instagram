@@ -42,12 +42,13 @@ export const ruleInputSchema = z
     resourceUrl: z
       .string()
       .trim()
-      .refine(
-        (value) => value === "" || isHttpUrl(value),
-        "URL must start with http:// or https://",
-      )
-      .default(""),
-    buttonLabel: z.string().trim().default(""),
+      .min(1, "Resource URL is required")
+      .refine(isHttpUrl, "URL must start with http:// or https://"),
+    buttonLabel: z
+      .string()
+      .trim()
+      .min(1, "Button label is required")
+      .max(20, "Button label must be at most 20 characters"),
     followRequired: z.boolean().default(false),
     gateText: z.string().trim().default(""),
     publicReplyEnabled: z.boolean().default(false),
