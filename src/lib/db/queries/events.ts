@@ -1,4 +1,4 @@
-import { and, count, eq, gte, isNotNull } from "drizzle-orm";
+import { and, count, eq, gte, isNotNull, isNull, sql } from "drizzle-orm";
 import { db, events, rules } from "@/lib/db";
 
 // See planning/01-prd.md#4-data-model and CL-005
@@ -75,11 +75,39 @@ export async function countPrivateRepliesSince(since: Date): Promise<number> {
   return row?.n ?? 0;
 }
 
+const SEND_LOCK_KEY = 750750;
+
+export async function reserveSend(
+  eventId: number,
+  limit: number,
+  since: Date,
+): Promise<boolean> {
+  return db.transaction(async (tx) => {
+    await tx.execute(sql`select pg_advisory_xact_lock(${SEND_LOCK_KEY})`);
+    const [row] = await tx
+      .select({ n: count() })
+      .from(events)
+      .where(and(isNotNull(events.dmSentAt), gte(events.dmSentAt, since)));
+    if ((row?.n ?? 0) >= limit) return false;
+    await tx
+      .update(events)
+      .set({ dmSentAt: new Date() })
+      .where(eq(events.id, eventId));
+    return true;
+  });
+}
+
 export async function getActiveRuleForSend(ruleId: number) {
   const [row] = await db
     .select()
     .from(rules)
-    .where(eq(rules.id, ruleId))
+    .where(
+      and(
+        eq(rules.id, ruleId),
+        eq(rules.active, true),
+        isNull(rules.deletedAt),
+      ),
+    )
     .limit(1);
   return row ?? null;
 }

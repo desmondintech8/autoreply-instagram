@@ -54,7 +54,12 @@ export async function POST(request: Request) {
   );
   await touchWebhookSeen();
 
-  const run = await ingestEvents(events);
+  let run: () => Promise<void>;
+  try {
+    run = await ingestEvents(events);
+  } catch {
+    return new Response("Internal Server Error", { status: 500 });
+  }
   after(run);
   return new Response("ok", { status: 200 });
 }

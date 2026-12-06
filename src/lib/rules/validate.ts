@@ -8,10 +8,9 @@ import {
   type RuleFieldErrors,
 } from "./types";
 
-function isHttpUrl(value: string): boolean {
+function isHttpsUrl(value: string): boolean {
   try {
-    const url = new URL(value);
-    return url.protocol === "http:" || url.protocol === "https:";
+    return new URL(value).protocol === "https:";
   } catch {
     return false;
   }
@@ -43,7 +42,10 @@ export const ruleInputSchema = z
       .string()
       .trim()
       .min(1, "Resource URL is required")
-      .refine(isHttpUrl, "URL must start with http:// or https://"),
+      .refine(
+        isHttpsUrl,
+        "that link doesn't look right. start it with https://",
+      ),
     buttonLabel: z
       .string()
       .trim()

@@ -1,13 +1,14 @@
-import { createAlert, DAY_MS } from "@/lib/alerts/rows";
+import { createAlert, DAY_MS, HOUR_MS } from "@/lib/alerts/rows";
 import { decryptToken } from "@/lib/crypto/token-cipher";
 import { getAccount } from "@/lib/db/queries/account";
 import {
+  claimPostback,
   claimUnlock,
+  failUnlock,
   getGateEvent,
   markStatusUnavailable,
   recordFailedCheck,
   recordGateMetaError,
-  revertUnlock,
 } from "@/lib/db/queries/gate";
 import { getEnv } from "@/lib/env";
 import {
@@ -34,6 +35,17 @@ function formatMetaError(error: MetaError): string {
   return `${error.code ?? "n/a"}: ${error.message}`.slice(0, 500);
 }
 
+const DM_FAILURE_ALERT =
+  "A private reply failed to send. Check the post's event log for the Meta error.";
+
+async function recordGateFailure(
+  eventId: number,
+  error: MetaError,
+): Promise<void> {
+  await recordGateMetaError(eventId, formatMetaError(error));
+  await createAlert("dm_failure", DM_FAILURE_ALERT, HOUR_MS);
+}
+
 function parseEventId(payload: string | undefined): number | null {
   if (!payload?.startsWith(GATE_PAYLOAD_PREFIX)) return null;
   const raw = payload.slice(GATE_PAYLOAD_PREFIX.length);
@@ -52,6 +64,8 @@ export async function handlePostback(event: WebhookEvent): Promise<void> {
   if (!row) return;
   if (row.outcome !== "gate_pending") return;
   if (row.commenterIgsid !== senderId) return;
+
+  if (!(await claimPostback(eventId, item.data.postback?.mid))) return;
 
   const account = await getAccount();
   if (!account) return;
@@ -76,8 +90,7 @@ export async function handlePostback(event: WebhookEvent): Promise<void> {
       text: UNAVAILABLE_TEXT,
       buttons: [gateButton],
     });
-    if (!sent.ok)
-      await recordGateMetaError(eventId, formatMetaError(sent.error));
+    if (!sent.ok) await recordGateFailure(eventId, sent.error);
     return;
   }
 
@@ -93,7 +106,10 @@ export async function handlePostback(event: WebhookEvent): Promise<void> {
         },
       ],
     });
-    if (!sent.ok) await revertUnlock(eventId, formatMetaError(sent.error));
+    if (!sent.ok) {
+      await failUnlock(eventId, formatMetaError(sent.error));
+      await createAlert("dm_failure", DM_FAILURE_ALERT, HOUR_MS);
+    }
     return;
   }
 
@@ -107,5 +123,5 @@ export async function handlePostback(event: WebhookEvent): Promise<void> {
       ? { text: EXHAUSTED_TEXT }
       : { text: NOT_FOLLOWING_TEXT, buttons: [gateButton] },
   );
-  if (!sent.ok) await recordGateMetaError(eventId, formatMetaError(sent.error));
+  if (!sent.ok) await recordGateFailure(eventId, sent.error);
 }

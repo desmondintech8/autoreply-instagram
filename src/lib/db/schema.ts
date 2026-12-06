@@ -105,6 +105,7 @@ export const events = autoreply.table(
     unlockedAt: tz("unlocked_at"),
     linkCode: text("link_code"),
     publicReplyStatus: text("public_reply_status"),
+    lastPostbackMid: text("last_postback_mid"),
     createdAt: tz("created_at").notNull().defaultNow(),
   },
   (t) => [
