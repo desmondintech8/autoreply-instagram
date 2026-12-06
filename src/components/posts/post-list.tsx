@@ -1,6 +1,7 @@
-import { CaretRight } from "@phosphor-icons/react/ssr";
+import { CaretRight, PencilSimple } from "@phosphor-icons/react/ssr";
 import Link from "next/link";
 import { RuleStatusBadge } from "@/components/ui/badge";
+import { formatClickRate, getStatsByPost } from "@/lib/db/queries/stats";
 import { captionStart, formatPostDate, mediaTypeLabel } from "./format";
 import { PostThumbnail } from "./post-thumbnail";
 
@@ -15,18 +16,31 @@ export type PostRowData = {
   ruleStatus: "active" | "paused" | "none";
 };
 
-export function PostList({ rows }: { rows: PostRowData[] }) {
+export async function PostList({ rows }: { rows: PostRowData[] }) {
+  const stats = await getStatsByPost(7);
   return (
     <ul className="divide-y divide-border overflow-hidden rounded-md border border-border bg-surface">
       {rows.map((row) => {
         const start = captionStart(row.caption);
-        const label = row.ruleStatus === "none" ? "add rule" : "edit rule";
+        const encoded = encodeURIComponent(row.mediaId);
+        const rowStats = stats.get(row.mediaId);
+        const matched = rowStats?.matched ?? 0;
+        const delivered = rowStats?.delivered ?? 0;
+        const rate = rowStats ? formatClickRate(rowStats) : "n/a";
+        const editLabel = row.ruleStatus === "none" ? "add rule" : "edit rule";
+        const mainHref =
+          row.ruleStatus === "none" && matched === 0
+            ? `/posts/${encoded}/edit`
+            : `/posts/${encoded}`;
         return (
-          <li key={row.mediaId}>
+          <li
+            key={row.mediaId}
+            className="flex items-center hover:bg-surface-muted"
+          >
             <Link
-              href={`/posts/${encodeURIComponent(row.mediaId)}/edit`}
-              aria-label={`${label}: ${start}`}
-              className="flex min-h-18 items-center gap-3 px-4 py-3 hover:bg-surface-muted active:bg-border"
+              href={mainHref}
+              aria-label={`view events: ${start}`}
+              className="flex min-h-18 min-w-0 flex-1 items-center gap-3 px-4 py-3 active:bg-border"
             >
               <PostThumbnail
                 url={row.thumbnailUrl}
@@ -48,6 +62,10 @@ export function PostList({ rows }: { rows: PostRowData[] }) {
                     </>
                   ) : null}
                 </span>
+                <span className="text-caption text-text-muted tabular-nums">
+                  {matched} matched, {delivered} delivered, {rate} clicks (7
+                  days)
+                </span>
               </span>
               <RuleStatusBadge status={row.ruleStatus} />
               <CaretRight
@@ -55,6 +73,13 @@ export function PostList({ rows }: { rows: PostRowData[] }) {
                 aria-hidden
                 className="shrink-0 text-text-muted"
               />
+            </Link>
+            <Link
+              href={`/posts/${encoded}/edit`}
+              aria-label={`${editLabel}: ${start}`}
+              className="mr-2 grid size-10 shrink-0 place-items-center rounded-md text-text hover:bg-border"
+            >
+              <PencilSimple size={18} aria-hidden />
             </Link>
           </li>
         );
