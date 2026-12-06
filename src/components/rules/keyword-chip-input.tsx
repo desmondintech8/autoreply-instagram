@@ -135,6 +135,7 @@ export function KeywordChipInput({
             commit();
             onBlur?.();
           }}
+          aria-required
           aria-invalid={error ? true : undefined}
           aria-describedby={describedBy}
           placeholder={value.length === 0 ? "type a keyword, press enter" : ""}
