@@ -11,7 +11,6 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   type FormEvent,
-  type ReactNode,
   useEffect,
   useId,
   useMemo,
@@ -37,7 +36,7 @@ import {
   AlertDialogFooter,
   AlertDialogTitle,
 } from "@/components/ui/dialog";
-import { FieldError, FieldHelp } from "@/components/ui/field";
+import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -61,6 +60,7 @@ import {
   toRuleInput,
 } from "./form-values";
 import { KeywordChipInput } from "./keyword-chip-input";
+import { MatchPreview } from "./match-preview";
 import { ReplyVariants } from "./reply-variants";
 import { TestBox } from "./test-box";
 
@@ -101,32 +101,6 @@ const FIELD_LABEL: Record<string, string> = {
 
 function fieldOf(key: string): string {
   return key.split(".")[0] ?? key;
-}
-
-function Field({
-  id,
-  label,
-  error,
-  help,
-  children,
-}: {
-  id: string;
-  label: string;
-  error?: string;
-  help?: string;
-  children: ReactNode;
-}) {
-  return (
-    <div className="grid gap-2">
-      <Label htmlFor={id}>{label}</Label>
-      {children}
-      {error ? (
-        <FieldError id={`${id}-error`}>{error}</FieldError>
-      ) : help ? (
-        <FieldHelp id={`${id}-help`}>{help}</FieldHelp>
-      ) : null}
-    </div>
-  );
 }
 
 function SwitchRow({
@@ -362,6 +336,14 @@ export function RuleEditor({
       patternError={clientErrors["keywords.0"]}
     />
   );
+  const preview = (
+    <MatchPreview
+      matchMode={values.matchMode}
+      keywords={effectiveKeywords}
+      testText={testComment}
+      patternError={clientErrors["keywords.0"]}
+    />
+  );
   const describedBy = (name: string, help?: boolean) =>
     errorFor(name)
       ? `${fid(name)}-error`
@@ -469,7 +451,8 @@ export function RuleEditor({
           {regex ? null : (
             <Field
               id={fid("keywords")}
-              label="keywords (required)"
+              label="keywords"
+              required
               error={undefined}
             >
               <KeywordChipInput
@@ -481,6 +464,7 @@ export function RuleEditor({
               />
             </Field>
           )}
+          {regex ? null : preview}
 
           <Field
             id={fid("matchMode")}
@@ -512,7 +496,8 @@ export function RuleEditor({
           {regex ? (
             <Field
               id={fid("keywords")}
-              label="regex (required)"
+              label="regex"
+              required
               error={keywordsError}
               help="case-insensitive, no lookaheads or backreferences"
             >
@@ -520,6 +505,7 @@ export function RuleEditor({
                 <Input
                   id={fid("keywords")}
                   mono
+                  aria-required
                   value={regexText}
                   maxLength={MAX_REGEX_LENGTH + 50}
                   aria-invalid={keywordsError ? true : undefined}
@@ -536,16 +522,19 @@ export function RuleEditor({
               </div>
             </Field>
           ) : null}
+          {regex ? preview : null}
 
           <div className="lg:hidden">{testBox}</div>
 
           <Field
             id={fid("dmText")}
-            label="DM text (required)"
+            label="DM text"
+            required
             error={errorFor("dmText")}
           >
             <Textarea
               id={fid("dmText")}
+              aria-required
               value={values.dmText}
               aria-invalid={errorFor("dmText") ? true : undefined}
               aria-describedby={describedBy("dmText")}
@@ -559,12 +548,14 @@ export function RuleEditor({
 
           <Field
             id={fid("resourceUrl")}
-            label="resource URL (required)"
+            label="resource URL"
+            required
             error={errorFor("resourceUrl")}
             help="where the button sends people. clicks are tracked."
           >
             <Input
               id={fid("resourceUrl")}
+              aria-required
               type="url"
               mono
               inputMode="url"
@@ -578,12 +569,14 @@ export function RuleEditor({
 
           <Field
             id={fid("buttonLabel")}
-            label="button label (required)"
+            label="button label"
+            required
             error={errorFor("buttonLabel")}
             help="up to 20 characters"
           >
             <Input
               id={fid("buttonLabel")}
+              aria-required
               value={values.buttonLabel}
               aria-invalid={errorFor("buttonLabel") ? true : undefined}
               aria-describedby={describedBy("buttonLabel", true)}
@@ -603,11 +596,14 @@ export function RuleEditor({
               <>
                 <Field
                   id={fid("gateText")}
+                  aria-required
                   label="gate text"
+                  required
                   error={errorFor("gateText")}
                 >
                   <Textarea
                     id={fid("gateText")}
+                    aria-required
                     value={values.gateText}
                     aria-invalid={errorFor("gateText") ? true : undefined}
                     aria-describedby={describedBy("gateText")}

@@ -1,5 +1,6 @@
 import { WarningCircle } from "@phosphor-icons/react/ssr";
-import type { ComponentProps } from "react";
+import type { ComponentProps, ReactNode } from "react";
+import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 
 // See planning/02-design.md#62-component-table (C-33)
@@ -25,5 +26,35 @@ export function FieldError({
       <WarningCircle size={16} aria-hidden />
       {children}
     </p>
+  );
+}
+
+export function Field({
+  id,
+  label,
+  error,
+  help,
+  required,
+  children,
+}: {
+  id: string;
+  label: string;
+  error?: string;
+  help?: string;
+  required?: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <div className="grid gap-2">
+      <Label htmlFor={id} required={required}>
+        {label}
+      </Label>
+      {children}
+      {error ? (
+        <FieldError id={`${id}-error`}>{error}</FieldError>
+      ) : help ? (
+        <FieldHelp id={`${id}-help`}>{help}</FieldHelp>
+      ) : null}
+    </div>
   );
 }
