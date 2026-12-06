@@ -1,6 +1,6 @@
 # Progress
 
-Phase: Planning done (2026-11-28). Next: run **des-build**, starting with Phase 0 spikes.
+Phase: Building (des-build, pure build mode D-035). Plan: planning/build-plan.md. Builders: Sonnet. Current batch: B1 (P0-T01).
 
 | Doc | Status |
 |---|---|
