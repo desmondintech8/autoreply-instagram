@@ -58,7 +58,7 @@ const selection = {
   skippedDuplicate: sql<number>`count(*) filter (where ${events.outcome} = 'skipped_duplicate')::int`,
   skippedRateLimit: sql<number>`count(*) filter (where ${events.outcome} = 'skipped_rate_limit')::int`,
   skippedExpired: sql<number>`count(*) filter (where ${events.outcome} = 'skipped_expired')::int`,
-  uniqueClicks: sql<number>`count(*) filter (where exists (select 1 from autoreply.clicks c where c.event_id = ${events.id}))::int`,
+  uniqueClicks: sql<number>`count(*) filter (where ${events.outcome} in ('sent','unlocked') and exists (select 1 from autoreply.clicks c where c.event_id = ${sql.raw("autoreply.events.id")}))::int`,
 };
 
 type Row = Omit<{ [K in keyof typeof selection]: number }, "mediaId">;
