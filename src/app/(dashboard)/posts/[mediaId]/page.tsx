@@ -15,6 +15,7 @@ import { RuleStatusBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardTitle } from "@/components/ui/card";
 import { requireOwner } from "@/lib/auth/guard";
+import { getAccount } from "@/lib/db/queries/account";
 import {
   countOutcomeFilters,
   getLatestRuleSnapshot,
@@ -28,6 +29,7 @@ import {
   parseWindow,
 } from "@/lib/db/queries/stats";
 import { getEnv } from "@/lib/env";
+import { getMediaCaption } from "@/lib/meta/media";
 
 // See planning/02-design.md#scr-06-post-detail-event-list
 
@@ -55,6 +57,12 @@ export default async function PostDetailPage({
     countOutcomeFilters(mediaId),
   ]);
 
+  const media = rule
+    ? null
+    : await getAccount().then((account) =>
+        account ? getMediaCaption(mediaId, account.accessTokenEnc) : null,
+      );
+
   const status = !rule
     ? "none"
     : rule.deleted
@@ -75,13 +83,13 @@ export default async function PostDetailPage({
       />
       <section className="flex items-start gap-3">
         <PostThumbnail
-          url={rule?.mediaThumbnailUrl ?? null}
+          url={rule?.mediaThumbnailUrl ?? media?.thumbnailUrl ?? null}
           alt=""
-          mediaType={rule?.mediaType ?? null}
+          mediaType={rule?.mediaType ?? media?.mediaType ?? null}
         />
         <div className="grid min-w-0 flex-1 gap-2">
           <p className="line-clamp-2 text-body text-text">
-            {captionStart(rule?.mediaCaption ?? null)}
+            {captionStart(rule?.mediaCaption ?? media?.caption ?? null)}
           </p>
           <div className="flex flex-wrap items-center gap-2">
             <RuleStatusBadge status={status} />
@@ -90,9 +98,9 @@ export default async function PostDetailPage({
                 keywords: {rule.keywords.join(", ")}
               </span>
             ) : null}
-            {rule?.mediaPermalink ? (
+            {(rule?.mediaPermalink ?? media?.permalink) ? (
               <a
-                href={rule.mediaPermalink}
+                href={rule?.mediaPermalink ?? media?.permalink ?? undefined}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="text-caption text-text underline"
