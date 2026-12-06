@@ -5,6 +5,7 @@ import {
   WebhookPanel,
 } from "@/components/settings/account-sections";
 import { ConnectForm } from "@/components/settings/connect-form";
+import { McpPanel } from "@/components/settings/mcp-panel";
 import { EmptyState } from "@/components/shell/empty-state";
 import { PageHeader } from "@/components/shell/page-header";
 import { requireOwner } from "@/lib/auth/guard";
@@ -35,6 +36,7 @@ export default async function SettingsPage() {
           </>
         )}
         <WebhookPanel lastSeenAt={account?.webhookLastSeenAt ?? null} />
+        <McpPanel />
       </div>
     </>
   );
