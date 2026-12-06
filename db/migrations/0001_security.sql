@@ -39,6 +39,8 @@ BEGIN
 END
 $$;--> statement-breakpoint
 GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA autoreply TO autoreply_app;--> statement-breakpoint
+ALTER DEFAULT PRIVILEGES IN SCHEMA autoreply GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO autoreply_app;--> statement-breakpoint
+ALTER DEFAULT PRIVILEGES IN SCHEMA autoreply GRANT USAGE, SELECT ON SEQUENCES TO autoreply_app;--> statement-breakpoint
 DO $$
 BEGIN
   IF EXISTS (SELECT 1 FROM pg_tables WHERE schemaname = 'autoreply' AND tablename = '__migrations') THEN
