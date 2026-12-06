@@ -119,3 +119,26 @@ export async function listNewPostsWithoutRule(): Promise<MediaPost[]> {
   if (media.status !== "ok") return [];
   return filterNewWithoutRule(media.posts, await listLiveRuleMediaIds());
 }
+
+export const MEDIA_CAPTION_TIMEOUT_MS = 3000;
+
+export async function getMediaCaption(
+  mediaId: string,
+  accessTokenEnc: string,
+): Promise<MediaPost | null> {
+  try {
+    const token = decryptToken(accessTokenEnc, getEnv().TOKEN_ENCRYPTION_KEY);
+    const res = await fetch(
+      graphUrl(encodeURIComponent(mediaId)) + `?fields=${MEDIA_FIELDS}`,
+      {
+        headers: { Authorization: `Bearer ${token}` },
+        cache: "no-store",
+        signal: AbortSignal.timeout(MEDIA_CAPTION_TIMEOUT_MS),
+      },
+    );
+    if (!res.ok) return null;
+    return toPost((await res.json()) as RawMedia);
+  } catch {
+    return null;
+  }
+}
