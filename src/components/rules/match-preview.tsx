@@ -2,12 +2,10 @@
 
 import { Check, X } from "@phosphor-icons/react/ssr";
 import { useDeferredValue, useMemo } from "react";
-import { buildPreview, MODE_HINT } from "@/lib/rules/preview";
+import { buildPreview, MODE_HINT, splitPreview } from "@/lib/rules/preview";
 import type { MatchMode } from "@/lib/rules/types";
 
 // See planning/01-prd.md#8 (F-004.9) and planning/decisions.md#D-040
-
-const MAX_PER_LIST = 8;
 
 function SampleList({
   title,
@@ -79,8 +77,7 @@ export function MatchPreview({
     [blocked, matchMode, deferredKeywords, deferredText],
   );
 
-  const will = samples.filter((s) => s.matched).map((s) => s.text);
-  const wont = samples.filter((s) => !s.matched).map((s) => s.text);
+  const { willMatch, wontMatch } = splitPreview(samples);
 
   return (
     <div className="grid gap-3 rounded-md bg-surface-muted p-3">
@@ -93,16 +90,8 @@ export function MatchPreview({
         </p>
       ) : (
         <div className="grid gap-3 sm:grid-cols-2" aria-live="polite">
-          <SampleList
-            title="will match ✓"
-            tone="match"
-            items={will.slice(0, MAX_PER_LIST)}
-          />
-          <SampleList
-            title="won't match ✗"
-            tone="miss"
-            items={wont.slice(0, MAX_PER_LIST)}
-          />
+          <SampleList title="will match ✓" tone="match" items={willMatch} />
+          <SampleList title="won't match ✗" tone="miss" items={wontMatch} />
         </div>
       )}
     </div>

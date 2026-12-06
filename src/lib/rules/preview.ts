@@ -63,6 +63,8 @@ function literalsFromPattern(pattern: string): string[] {
   return out;
 }
 
+export const MAX_PREVIEW_PER_LIST = 8;
+
 export function buildPreview(
   rule: MatchableRule,
   extraTexts: readonly string[] = [],
@@ -82,19 +84,34 @@ export function buildPreview(
     .filter((keyword) => keyword.trim() !== "")
     .slice(0, MAX_PREVIEW_KEYWORDS);
 
-  if (rule.matchMode === "regex") {
-    for (const keyword of keywords) {
-      for (const literal of literalsFromPattern(keyword)) {
-        for (const text of variantsOf(literal)) add(text);
-      }
+  const groups: string[][] = keywords.map((keyword) =>
+    rule.matchMode === "regex"
+      ? literalsFromPattern(keyword).flatMap(variantsOf)
+      : variantsOf(keyword.trim()),
+  );
+  const longest = Math.max(0, ...groups.map((group) => group.length));
+  for (let i = 0; i < longest; i++) {
+    for (const group of groups) {
+      const text = group[i];
+      if (text !== undefined) add(text);
     }
-    for (const text of extraTexts) add(text);
-    return samples;
-  }
-
-  for (const keyword of keywords) {
-    for (const text of variantsOf(keyword.trim())) add(text);
   }
   for (const text of extraTexts) add(text);
   return samples;
+}
+
+export function splitPreview(
+  samples: readonly PreviewSample[],
+  max: number = MAX_PREVIEW_PER_LIST,
+): { willMatch: string[]; wontMatch: string[] } {
+  return {
+    willMatch: samples
+      .filter((s) => s.matched)
+      .map((s) => s.text)
+      .slice(0, max),
+    wontMatch: samples
+      .filter((s) => !s.matched)
+      .map((s) => s.text)
+      .slice(0, max),
+  };
 }

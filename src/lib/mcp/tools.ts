@@ -25,6 +25,7 @@ import {
 } from "@/lib/db/queries/stats";
 import { getLatestMedia } from "@/lib/meta/media";
 import { matchComment } from "@/lib/rules/matcher";
+import { buildPreview, splitPreview } from "@/lib/rules/preview";
 import { MATCH_MODES } from "@/lib/rules/types";
 import { validateRule } from "@/lib/rules/validate";
 import { EVENT_FILTERS, failureBreakdown, listRecentEvents } from "./queries";
@@ -86,7 +87,30 @@ function fail(data: Json) {
 function untrusted(text: string | null) {
   if (text === null) return null;
   const cut = text.length > 140 ? `${text.slice(0, 140)}...` : text;
-  return `<untrusted_user_content>${cut}</untrusted_user_content>`;
+  return `<untrusted_user_content>${escapeText(cut)}</untrusted_user_content>`;
+}
+
+function escapeText(text: string) {
+  return text
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;");
+}
+
+function snakeKey(key: string) {
+  return key.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`);
+}
+
+function snakeErrors(errors: Record<string, string>) {
+  return Object.fromEntries(
+    Object.entries(errors).map(([k, v]) => [snakeKey(k), v]),
+  );
+}
+
+function snakeObject(obj: Record<string, unknown>) {
+  return Object.fromEntries(
+    Object.entries(obj).map(([k, v]) => [snakeKey(k), v]),
+  );
 }
 
 function snake(values: RuleFormValues) {
@@ -202,7 +226,7 @@ export function registerTools(server: McpServer) {
           const rule = rules.get(post.id);
           return {
             id: post.id,
-            caption: post.caption ? post.caption.slice(0, 80) : null,
+            caption: untrusted(post.caption ? post.caption.slice(0, 80) : null),
             type: post.mediaType,
             posted_at: post.timestamp?.toISOString() ?? null,
             permalink: post.permalink,
@@ -253,7 +277,7 @@ export function registerTools(server: McpServer) {
     },
     async ({ post_id, days }) => {
       const s = await getPostStats(post_id, days);
-      return ok({ post_id, days, ...s });
+      return ok({ post_id, days, ...snakeObject(s) });
     },
   );
 
@@ -276,7 +300,7 @@ export function registerTools(server: McpServer) {
       );
       return ok(
         rows.map((r) => ({
-          username: r.username,
+          username: untrusted(r.username),
           at: r.commentedAt.toISOString(),
           outcome: r.outcome,
           failure_reason: r.failureReason,
@@ -341,7 +365,7 @@ export function registerTools(server: McpServer) {
           );
           return draft.ok
             ? ok({ created: "draft", id: draft.id })
-            : fail({ errors: draft.errors });
+            : fail({ errors: snakeErrors(draft.errors) });
         }
         if (await getLiveRuleByMedia(args.post_id)) {
           return fail({
@@ -461,14 +485,24 @@ export function registerTools(server: McpServer) {
         buttonLabel: "x",
       });
       if (!checked.ok) {
-        const errors = Object.fromEntries(
-          Object.entries(checked.errors).filter(([k]) =>
-            k.startsWith("keywords"),
+        const errors = snakeErrors(
+          Object.fromEntries(
+            Object.entries(checked.errors).filter(([k]) =>
+              k.startsWith("keywords"),
+            ),
           ),
         );
         if (Object.keys(errors).length > 0) return fail({ errors });
       }
-      return ok(matchComment({ matchMode: match_mode, keywords }, comment));
+      const rule = { matchMode: match_mode, keywords };
+      const match = matchComment(rule, comment);
+      const preview = splitPreview(buildPreview(rule));
+      return ok({
+        matched: match.matched,
+        keyword: match.keyword ?? null,
+        will_match: preview.willMatch,
+        wont_match: preview.wontMatch,
+      });
     },
   );
 }
