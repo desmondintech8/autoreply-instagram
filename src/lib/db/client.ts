@@ -1,4 +1,5 @@
 import { drizzle } from "drizzle-orm/node-postgres";
+import { attachDatabasePool } from "@vercel/functions";
 import { Pool } from "pg";
 import { getEnv } from "@/lib/env";
 import * as schema from "./schema";
@@ -17,6 +18,7 @@ function createPool(): Pool {
 
 const pool = globalForDb.autoreplyPool ?? createPool();
 globalForDb.autoreplyPool = pool;
+attachDatabasePool(pool);
 
 export const db = drizzle(pool, { schema });
 export type Db = typeof db;
