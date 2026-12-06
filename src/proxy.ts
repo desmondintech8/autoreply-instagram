@@ -3,7 +3,23 @@ import { sessionCookieName, verifySession } from "@/lib/auth/session";
 
 // See planning/03-tech-stack.md#3-repo-structure and planning/01-prd.md (F-001.3)
 
+const PUBLIC_EXACT = new Set([
+  "/sign-in",
+  "/sign-out",
+  "/api/webhook",
+  "/api/mcp",
+]);
+const PUBLIC_PREFIXES = ["/api/cron/", "/api/mcp/", "/api/webhook/", "/r/"];
+
+function isPublicPath(pathname: string) {
+  return (
+    PUBLIC_EXACT.has(pathname) ||
+    PUBLIC_PREFIXES.some((prefix) => pathname.startsWith(prefix))
+  );
+}
+
 export async function proxy(request: NextRequest) {
+  if (isPublicPath(request.nextUrl.pathname)) return NextResponse.next();
   let valid = false;
   try {
     valid = await verifySession(
@@ -21,6 +37,6 @@ export async function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
-    "/((?!api/webhook|api/mcp|api/cron|r/|sign-in|sign-out|_next/|icons/|manifest\\.webmanifest|sw\\.js|favicon\\.ico).*)",
+    "/((?!_next/|icons/|manifest\\.webmanifest$|sw\\.js$|favicon\\.ico$).*)",
   ],
 };

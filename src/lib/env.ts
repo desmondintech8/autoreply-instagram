@@ -7,15 +7,7 @@ const optional = <T extends z.ZodType>(schema: T) =>
 
 const timezones = new Set<string>(Intl.supportedValuesOf("timeZone"));
 
-const schema = z.object({
-  APP_URL: z
-    .url({ protocol: /^https?$/ })
-    .refine((v) => !v.endsWith("/"), "no trailing slash"),
-  DATABASE_URL: z.string().min(1),
-  DATABASE_MIGRATION_URL: optional(z.string().min(1)),
-  META_APP_ID: optional(z.string().min(1)),
-  META_APP_SECRET: z.string().min(1),
-  META_VERIFY_TOKEN: z.string().min(1),
+const authShape = {
   OWNER_USERNAME: z.string().min(1),
   OWNER_PASSWORD_HASH: z
     .string()
@@ -24,6 +16,19 @@ const schema = z.object({
       "invalid format",
     ),
   SESSION_SECRET: z.string().min(32),
+};
+
+const authSchema = z.object(authShape);
+
+const coreSchema = z.object({
+  APP_URL: z
+    .url({ protocol: /^https?$/ })
+    .refine((v) => !v.endsWith("/"), "no trailing slash"),
+  DATABASE_URL: z.string().min(1),
+  DATABASE_MIGRATION_URL: optional(z.string().min(1)),
+  META_APP_ID: optional(z.string().min(1)),
+  META_APP_SECRET: z.string().min(1),
+  META_VERIFY_TOKEN: z.string().min(1),
   TOKEN_ENCRYPTION_KEY: z
     .string()
     .refine(
@@ -31,7 +36,10 @@ const schema = z.object({
       "must be base64 of 32 bytes",
     ),
   IP_HASH_SALT: z.string().min(32),
-  CRON_SECRET: z.string().regex(/^[A-Za-z0-9]+$/, "letters and digits only"),
+  CRON_SECRET: z
+    .string()
+    .min(32)
+    .regex(/^[A-Za-z0-9]+$/, "letters and digits only"),
   OWNER_TIMEZONE: z.preprocess(
     blankToUndefined,
     z
@@ -49,14 +57,18 @@ const schema = z.object({
   TEST_DATABASE_URL: optional(z.string().min(1)),
 });
 
-export type Env = z.infer<typeof schema>;
+export type CoreEnv = z.infer<typeof coreSchema>;
+export type AuthEnv = z.infer<typeof authSchema>;
+export type Env = CoreEnv & AuthEnv;
 
 export type SetupError = { name: string; problem: "missing" | "malformed" };
 
-let cached: Env | undefined;
+let cachedCore: CoreEnv | undefined;
+let cachedAuth: AuthEnv | undefined;
+let cachedEnv: Env | undefined;
 
-function validate(source: NodeJS.ProcessEnv) {
-  const result = schema.safeParse(source);
+function validateCore(source: NodeJS.ProcessEnv) {
+  const result = coreSchema.safeParse(source);
   if (!result.success)
     return { env: undefined, errors: toSetupErrors(result.error, source) };
   if (result.data.META_API_BASE_URL && source.VERCEL_ENV === "production") {
@@ -65,6 +77,13 @@ function validate(source: NodeJS.ProcessEnv) {
       errors: [{ name: "META_API_BASE_URL", problem: "malformed" as const }],
     };
   }
+  return { env: result.data, errors: [] as SetupError[] };
+}
+
+function validateAuth(source: NodeJS.ProcessEnv) {
+  const result = authSchema.safeParse(source);
+  if (!result.success)
+    return { env: undefined, errors: toSetupErrors(result.error, source) };
   return { env: result.data, errors: [] as SetupError[] };
 }
 
@@ -82,20 +101,42 @@ function toSetupErrors(
   return [...seen.values()];
 }
 
+function describe(errors: SetupError[]) {
+  return `Invalid environment: ${errors.map((e) => `${e.name} (${e.problem})`).join(", ")}`;
+}
+
 export function getSetupErrors(
   source: NodeJS.ProcessEnv = process.env,
 ): SetupError[] {
-  return validate(source).errors;
+  return [...validateCore(source).errors, ...validateAuth(source).errors];
 }
 
-export function getEnv(): Env {
-  if (cached) return cached;
-  const { env, errors } = validate(process.env);
-  if (!env) {
-    throw new Error(
-      `Invalid environment: ${errors.map((e) => `${e.name} (${e.problem})`).join(", ")}`,
-    );
-  }
-  cached = env;
+export function getCoreEnv(): CoreEnv {
+  if (cachedCore) return cachedCore;
+  const { env, errors } = validateCore(process.env);
+  if (!env) throw new Error(describe(errors));
+  cachedCore = env;
   return env;
+}
+
+export function getAuthEnv(): AuthEnv {
+  if (cachedAuth) return cachedAuth;
+  const { env, errors } = validateAuth(process.env);
+  if (!env) throw new Error(describe(errors));
+  cachedAuth = env;
+  return env;
+}
+
+// Core values are validated on call; owner-login keys validate on first read.
+export function getEnv(): Env {
+  if (cachedEnv) return cachedEnv;
+  const merged = { ...getCoreEnv() } as Env;
+  for (const key of Object.keys(authShape) as (keyof AuthEnv)[]) {
+    Object.defineProperty(merged, key, {
+      enumerable: true,
+      get: () => getAuthEnv()[key],
+    });
+  }
+  cachedEnv = merged;
+  return merged;
 }
