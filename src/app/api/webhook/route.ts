@@ -1,12 +1,9 @@
 import { after } from "next/server";
 import { safeEqual } from "@/lib/crypto/safe-equal";
 import { getEnv } from "@/lib/env";
-import {
-  toEvents,
-  type WebhookEvent,
-  webhookEnvelopeSchema,
-} from "@/lib/meta/payloads";
+import { toEvents, webhookEnvelopeSchema } from "@/lib/meta/payloads";
 import { verifySignature } from "@/lib/meta/signature";
+import { ingestEvents } from "@/lib/pipeline/dispatch";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -57,10 +54,7 @@ export async function POST(request: Request) {
   );
   await touchWebhookSeen();
 
-  after(() => dispatchEvents(events));
+  const run = await ingestEvents(events);
+  after(run);
   return new Response("ok", { status: 200 });
-}
-
-export async function dispatchEvents(_events: WebhookEvent[]): Promise<void> {
-  // See planning/build-plan.md#P3-T01
 }
