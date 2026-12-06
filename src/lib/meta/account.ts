@@ -81,7 +81,7 @@ export async function connectAccount(
     username: me.data.username,
     accessTokenEnc: encryptToken(token, getEnv().TOKEN_ENCRYPTION_KEY),
     tokenExpiresAt: new Date(Date.now() + LONG_LIVED_DAYS * DAY_MS),
-    lastRefreshAt: null,
+    lastRefreshAt: new Date(),
     lastRefreshError: null,
   };
   if (existing) {

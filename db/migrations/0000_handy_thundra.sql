@@ -1,4 +1,4 @@
-CREATE SCHEMA "autoreply";
+CREATE SCHEMA IF NOT EXISTS "autoreply";
 --> statement-breakpoint
 CREATE TYPE "autoreply"."event_outcome" AS ENUM('processing', 'sent', 'gate_pending', 'unlocked', 'gate_exhausted', 'failed', 'skipped_duplicate', 'skipped_rate_limit', 'skipped_expired');--> statement-breakpoint
 CREATE TYPE "autoreply"."match_mode" AS ENUM('contains', 'exact', 'regex');--> statement-breakpoint

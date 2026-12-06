@@ -1,4 +1,4 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { db, events, rules } from "@/lib/db";
 
 // See planning/01-prd.md#f-006-dm-delivery-and-follow-gate-mvp and CL-002 to CL-004
@@ -24,6 +24,25 @@ export async function getGateEvent(eventId: number) {
   return row ?? null;
 }
 
+export async function claimPostback(
+  eventId: number,
+  mid: string | undefined,
+): Promise<boolean> {
+  if (!mid) return true;
+  const rows = await db
+    .update(events)
+    .set({ lastPostbackMid: mid })
+    .where(
+      and(
+        eq(events.id, eventId),
+        eq(events.outcome, "gate_pending"),
+        sql`${events.lastPostbackMid} IS DISTINCT FROM ${mid}`,
+      ),
+    )
+    .returning({ id: events.id });
+  return rows.length > 0;
+}
+
 export async function claimUnlock(
   eventId: number,
   seenChecks: number,
@@ -42,14 +61,14 @@ export async function claimUnlock(
   return rows.length > 0;
 }
 
-export async function revertUnlock(
+export async function failUnlock(
   eventId: number,
   metaError: string,
 ): Promise<void> {
   await db
     .update(events)
     .set({
-      outcome: "gate_pending",
+      outcome: "failed",
       unlockedAt: null,
       failureReason: "meta_error",
       metaError,

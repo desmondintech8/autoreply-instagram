@@ -15,6 +15,7 @@ import { RuleStatusBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { requireOwner } from "@/lib/auth/guard";
 import {
+  countOutcomeFilters,
   getLatestRuleSnapshot,
   listPostEvents,
   parseOutcomeFilter,
@@ -41,10 +42,11 @@ export default async function PostDetailPage({
   const basePath = `/posts/${encodeURIComponent(mediaId)}`;
   const timezone = getEnv().OWNER_TIMEZONE;
 
-  const [rule, stats, result] = await Promise.all([
+  const [rule, stats, result, counts] = await Promise.all([
     getLatestRuleSnapshot(mediaId),
     getPostStats(mediaId, days),
     listPostEvents(mediaId, filter, page),
+    countOutcomeFilters(mediaId),
   ]);
 
   const status = !rule
@@ -111,7 +113,12 @@ export default async function PostDetailPage({
       </section>
       <WindowSwitch days={days} />
       <StatsGrid stats={stats} />
-      <OutcomeFilterChips basePath={basePath} active={filter} days={days} />
+      <OutcomeFilterChips
+        basePath={basePath}
+        active={filter}
+        days={days}
+        counts={counts}
+      />
       {result.events.length === 0 ? (
         filter === "all" ? (
           <EmptyState icon={FilmReel} title="no events yet">

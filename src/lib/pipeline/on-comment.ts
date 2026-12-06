@@ -5,6 +5,7 @@ import {
   getActiveRuleForSend,
   insertEvent,
   setOutcome,
+  setPublicReplyStatus,
 } from "@/lib/db/queries/events";
 import { getLiveRuleByMedia } from "@/lib/db/queries/rules";
 import { getEnv } from "@/lib/env";
@@ -15,7 +16,7 @@ import {
   type WebhookEvent,
 } from "@/lib/meta/payloads";
 import { matchComment } from "@/lib/rules/matcher";
-import { isExpired, isRateLimited, raiseRateLimitAlert } from "./limits";
+import { isExpired, raiseRateLimitAlert, reserveSendSlot } from "./limits";
 import { generateLinkCode } from "./link-code";
 import { postPublicReply } from "./public-reply";
 
@@ -112,18 +113,19 @@ async function deliver(args: {
   accessTokenEnc: string;
   igUserId: string;
 }): Promise<void> {
+  let sentOutcome: "gate_pending" | "sent" | null = null;
   try {
-    if (await isRateLimited()) {
-      await setOutcome(args.eventId, "skipped_rate_limit");
-      await raiseRateLimitAlert();
-      return;
-    }
-
     const rule = await getActiveRuleForSend(args.ruleId);
     if (!rule) {
       await setOutcome(args.eventId, "failed", {
-        failureReason: "rule_missing",
+        failureReason: "rule_inactive",
       });
+      return;
+    }
+
+    if (!(await reserveSendSlot(args.eventId))) {
+      await setOutcome(args.eventId, "skipped_rate_limit", { dmSentAt: null });
+      await raiseRateLimitAlert();
       return;
     }
 
@@ -160,6 +162,7 @@ async function deliver(args: {
       await setOutcome(args.eventId, "failed", {
         failureReason: "meta_error",
         metaError: `${code ?? "n/a"}: ${message}`.slice(0, 500),
+        dmSentAt: null,
       });
       await createAlert(
         "dm_failure",
@@ -169,21 +172,35 @@ async function deliver(args: {
       return;
     }
 
-    await setOutcome(args.eventId, gated ? "gate_pending" : "sent", {
+    sentOutcome = gated ? "gate_pending" : "sent";
+    await setOutcome(args.eventId, sentOutcome, {
       dmSentAt: new Date(),
     });
 
     if (rule.publicReplyEnabled) {
-      await postPublicReply({
-        token,
-        eventId: args.eventId,
-        ruleId: args.ruleId,
-        commentId: args.commentId,
-        variants: rule.publicReplies,
-        lastIdx: rule.lastPublicReplyIdx,
-      });
+      try {
+        await postPublicReply({
+          token,
+          eventId: args.eventId,
+          ruleId: args.ruleId,
+          commentId: args.commentId,
+          variants: rule.publicReplies,
+          lastIdx: rule.lastPublicReplyIdx,
+        });
+      } catch {
+        await setPublicReplyStatus(
+          args.eventId,
+          "failed: internal_error",
+        ).catch(() => undefined);
+      }
     }
   } catch {
+    if (sentOutcome) {
+      await setOutcome(args.eventId, sentOutcome, {
+        dmSentAt: new Date(),
+      }).catch(() => undefined);
+      return;
+    }
     await setOutcome(args.eventId, "failed", {
       failureReason: "internal_error",
     }).catch(() => undefined);

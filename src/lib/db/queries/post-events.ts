@@ -49,6 +49,8 @@ export type PostEvent = {
   outcome: EventOutcome;
   failureReason: string | null;
   clicked: boolean;
+  firstClickAt: Date | null;
+  publicReplyStatus: string | null;
 };
 
 export type PostEventPage = {
@@ -76,7 +78,9 @@ export async function listPostEvents(
       commentedAt: events.commentedAt,
       outcome: events.outcome,
       failureReason: events.failureReason,
-      clicked: sql<boolean>`exists (select 1 from autoreply.clicks c where c.event_id = ${events.id})`,
+      clicked: sql<boolean>`exists (select 1 from autoreply.clicks c where c.event_id = ${sql.raw("autoreply.events.id")})`,
+      firstClickAt: sql<Date | null>`(select min(c.clicked_at) from autoreply.clicks c where c.event_id = ${sql.raw("autoreply.events.id")})`,
+      publicReplyStatus: events.publicReplyStatus,
     })
     .from(events)
     .where(where)
@@ -84,7 +88,10 @@ export async function listPostEvents(
     .limit(EVENTS_PAGE_SIZE + 1)
     .offset((page - 1) * EVENTS_PAGE_SIZE);
   return {
-    events: rows.slice(0, EVENTS_PAGE_SIZE) as PostEvent[],
+    events: rows.slice(0, EVENTS_PAGE_SIZE).map((row) => ({
+      ...row,
+      firstClickAt: row.firstClickAt ? new Date(row.firstClickAt) : null,
+    })) as PostEvent[],
     hasNext: rows.length > EVENTS_PAGE_SIZE,
   };
 }
@@ -118,4 +125,34 @@ export async function getLatestRuleSnapshot(
     active: row.active,
     deleted: row.deletedAt !== null,
   };
+}
+
+export async function countOutcomeFilters(
+  mediaId: string,
+): Promise<Record<OutcomeFilter, number>> {
+  const rows = await db
+    .select({ outcome: events.outcome, n: sql<number>`count(*)::int` })
+    .from(events)
+    .where(and(eq(events.mediaId, mediaId), ne(events.outcome, "processing")))
+    .groupBy(events.outcome);
+  const counts: Record<OutcomeFilter, number> = {
+    all: 0,
+    delivered: 0,
+    gate_pending: 0,
+    gate_exhausted: 0,
+    failed: 0,
+    skipped: 0,
+  };
+  for (const row of rows) {
+    counts.all += row.n;
+    for (const key of Object.keys(FILTER_OUTCOMES) as Exclude<
+      OutcomeFilter,
+      "all"
+    >[]) {
+      if ((FILTER_OUTCOMES[key] as string[]).includes(row.outcome)) {
+        counts[key] += row.n;
+      }
+    }
+  }
+  return counts;
 }

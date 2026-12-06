@@ -1,6 +1,7 @@
 import { FilmReel, InstagramLogo } from "@phosphor-icons/react/ssr";
 import Link from "next/link";
 import { PostList, type PostRowData } from "@/components/posts/post-list";
+import { RefreshButton } from "@/components/posts/refresh-button";
 import { EmptyState } from "@/components/shell/empty-state";
 import { PageHeader } from "@/components/shell/page-header";
 import { Banner, BannerLead } from "@/components/ui/alert";
@@ -67,7 +68,7 @@ export default async function PostsPage() {
 
   return (
     <>
-      <PageHeader title="posts" />
+      <PageHeader title="posts" actions={<RefreshButton />} />
       {media.status === "error" ? (
         <Banner tone="danger">
           <BannerLead>couldn't load posts from instagram.</BannerLead> meta

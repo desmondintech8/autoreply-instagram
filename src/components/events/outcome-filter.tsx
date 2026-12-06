@@ -30,13 +30,16 @@ export function OutcomeFilterChips({
   basePath,
   active,
   days,
+  counts,
 }: {
   basePath: string;
   active: OutcomeFilter;
   days: number;
+  counts?: Partial<Record<OutcomeFilter, number>>;
 }) {
   return (
-    <nav
+    <div
+      role="radiogroup"
       aria-label="filter by outcome"
       className="-mx-4 flex snap-x gap-2 overflow-x-auto px-4 md:mx-0 md:flex-wrap md:px-0"
     >
@@ -44,17 +47,23 @@ export function OutcomeFilterChips({
         <Link
           key={filter}
           href={outcomeHref(basePath, filter, days)}
-          aria-current={filter === active ? "page" : undefined}
+          role="radio"
+          aria-checked={filter === active}
           className={cn(
-            "inline-flex h-8 shrink-0 snap-start items-center rounded-pill border px-3 text-label",
+            "inline-flex h-8 shrink-0 gap-1.5 pointer-coarse:h-11 snap-start items-center rounded-pill border px-3 text-label",
             filter === active
               ? "border-transparent bg-surface-highlight text-text"
               : "border-border-strong bg-surface text-text-muted hover:bg-surface-muted",
           )}
         >
           {LABELS[filter]}
+          {counts ? (
+            <span className="tabular-nums text-text-muted">
+              {counts[filter] ?? 0}
+            </span>
+          ) : null}
         </Link>
       ))}
-    </nav>
+    </div>
   );
 }

@@ -1,6 +1,6 @@
 # Progress
 
-Phase: MVP built on `preview` (2026-12-06, pure build mode D-035). All 16 tasks merged; lint, typecheck, build green. See planning/release-notes.md. Next: owner approves merge to `main`, then Supabase migrate, Vercel deploy, spikes.
+Phase: MVP built on `preview` (2026-12-06, pure build mode D-035). All 16 tasks merged; lint, typecheck, build green. See planning/release-notes.md. Verification (2026-12-06): blind reviews + end-to-end smoke run on real Postgres with a fake Meta API; fixes FX-1 to FX-4 merged; smoke re-run all PASS. Migrations 0000 to 0003. Next: Supabase migrate, Vercel deploy, spikes; 04-test-spec automated tests still not written.
 
 | Doc | Status |
 |---|---|

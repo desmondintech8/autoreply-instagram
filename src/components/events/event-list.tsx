@@ -42,11 +42,42 @@ function When({ date }: { date: Date }) {
   );
 }
 
-function Clicked({ clicked }: { clicked: boolean }) {
+const REASONS: Record<string, string> = {
+  follow_status_unavailable: "couldn't check follow status",
+  stuck_processing: "got stuck, marked failed",
+  rule_inactive: "rule was paused",
+  rule_missing: "rule was deleted",
+  meta_error: "instagram returned an error",
+  internal_error: "something went wrong on our side",
+  rate_limit: "rate limit reached",
+  rate_limited: "rate limit reached",
+};
+
+export function friendlyReason(reason: string | null): string {
+  if (!reason) return "";
+  return REASONS[reason] ?? reason.replaceAll("_", " ").toLowerCase();
+}
+
+function ReplyStatus({ status }: { status: string | null }) {
+  if (!status) return <span className="text-caption text-text-muted">off</span>;
+  if (status === "sent")
+    return <span className="text-caption text-text">replied</span>;
+  if (status.startsWith("skipped"))
+    return <span className="text-caption text-text-muted">off</span>;
+  return <span className="text-caption text-text">reply failed</span>;
+}
+
+function Clicked({ clicked, at }: { clicked: boolean; at?: Date | null }) {
   return clicked ? (
     <span className="inline-flex items-center gap-1 text-caption text-text">
       <Check size={14} aria-hidden />
       clicked
+      {at ? (
+        <>
+          {" "}
+          <When date={at} />
+        </>
+      ) : null}
     </span>
   ) : (
     <span className="inline-flex items-center gap-1 text-caption text-text-muted">
@@ -79,7 +110,7 @@ export function EventList({
             </span>
             {item.failureReason ? (
               <span className="text-caption text-text-muted">
-                {item.failureReason}
+                {friendlyReason(item.failureReason)}
               </span>
             ) : null}
           </li>
@@ -95,6 +126,7 @@ export function EventList({
             <TableHead>outcome</TableHead>
             <TableHead>reason</TableHead>
             <TableHead>clicked</TableHead>
+            <TableHead>public reply</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -113,10 +145,13 @@ export function EventList({
                 <OutcomeBadge outcome={item.outcome} />
               </TableCell>
               <TableCell className="max-w-56 text-caption text-text-muted">
-                {item.failureReason ?? ""}
+                {friendlyReason(item.failureReason)}
               </TableCell>
               <TableCell>
-                <Clicked clicked={item.clicked} />
+                <Clicked clicked={item.clicked} at={item.firstClickAt} />
+              </TableCell>
+              <TableCell>
+                <ReplyStatus status={item.publicReplyStatus} />
               </TableCell>
             </TableRow>
           ))}
