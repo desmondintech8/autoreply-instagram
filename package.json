@@ -17,7 +17,8 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
     "hash-password": "tsx scripts/hash-password.ts",
-    "gen-secrets": "tsx scripts/gen-secrets.ts"
+    "gen-secrets": "tsx scripts/gen-secrets.ts",
+    "spike": "tsx scripts/spike.ts"
   },
   "dependencies": {
     "@phosphor-icons/react": "^2.1.10",
