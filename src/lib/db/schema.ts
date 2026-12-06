@@ -15,6 +15,7 @@ export const autoreply = pgSchema("autoreply");
 
 export const matchMode = autoreply.enum("match_mode", [
   "contains",
+  "whole_word",
   "exact",
   "regex",
 ]);
