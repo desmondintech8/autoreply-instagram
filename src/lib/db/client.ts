@@ -6,7 +6,10 @@ import * as schema from "./schema";
 
 export type Db = NodePgDatabase<typeof schema>;
 
-const globalForDb = globalThis as unknown as { autoreplyPool?: Pool; autoreplyDb?: Db };
+const globalForDb = globalThis as unknown as {
+  autoreplyPool?: Pool;
+  autoreplyDb?: Db;
+};
 
 function getDb(): Db {
   if (globalForDb.autoreplyDb) return globalForDb.autoreplyDb;
