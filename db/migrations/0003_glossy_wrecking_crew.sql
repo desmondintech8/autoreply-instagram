@@ -1,0 +1,1 @@
+ALTER TABLE "autoreply"."events" ADD COLUMN "last_postback_mid" text;

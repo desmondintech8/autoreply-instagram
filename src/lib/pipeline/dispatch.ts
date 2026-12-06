@@ -10,10 +10,8 @@ export async function ingestEvents(
   const jobs: CommentJob[] = [];
   for (const event of events) {
     if (event.field !== "comments") continue;
-    try {
-      const job = await ingestComment(event);
-      if (job) jobs.push(job);
-    } catch {}
+    const job = await ingestComment(event);
+    if (job) jobs.push(job);
   }
   return async () => {
     for (const event of events) {

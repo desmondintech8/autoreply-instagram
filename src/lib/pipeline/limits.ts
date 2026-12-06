@@ -1,14 +1,14 @@
 import { createAlert, HOUR_MS } from "@/lib/alerts/rows";
-import { countPrivateRepliesSince } from "@/lib/db/queries/events";
+import { reserveSend } from "@/lib/db/queries/events";
 
 // See planning/01-prd.md#f-008-dedup-and-meta-limits-mvp and CL-007
 
 export const PRIVATE_REPLY_LIMIT = 750;
 export const COMMENT_MAX_AGE_MS = 7 * 24 * HOUR_MS;
 
-export async function isRateLimited(): Promise<boolean> {
+export async function reserveSendSlot(eventId: number): Promise<boolean> {
   const since = new Date(Date.now() - HOUR_MS);
-  return (await countPrivateRepliesSince(since)) >= PRIVATE_REPLY_LIMIT;
+  return reserveSend(eventId, PRIVATE_REPLY_LIMIT, since);
 }
 
 export async function raiseRateLimitAlert(): Promise<void> {
