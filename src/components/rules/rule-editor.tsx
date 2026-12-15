@@ -63,6 +63,7 @@ import {
 import { KeywordChipInput } from "./keyword-chip-input";
 import { MatchPreview } from "./match-preview";
 import { ReplyVariants } from "./reply-variants";
+import { RuleStarter, type StarterSource } from "./rule-starter";
 import { TestBox } from "./test-box";
 
 // See planning/02-design.md#scr-05-post-rule-editor
@@ -175,11 +176,13 @@ export function RuleEditor({
   initial,
   ruleExists,
   username = null,
+  sources = [],
 }: {
   post: EditorPost;
   initial: RuleFormValues;
   ruleExists: boolean;
   username?: string | null;
+  sources?: StarterSource[];
 }) {
   const router = useRouter();
   const uid = useId();
@@ -237,6 +240,19 @@ export function RuleEditor({
     setValues((current) => ({ ...current, ...patch }));
     setServerErrors({});
     setConflict(false);
+  }
+
+  function applySource(source: StarterSource) {
+    const next = { ...source.values, active: true };
+    if (next.matchMode === "regex") {
+      setRegexText(next.keywords[0] ?? "");
+      setValues({ ...next, keywords: [] });
+    } else {
+      setRegexText("");
+      setValues(next);
+    }
+    setServerErrors({});
+    toast.success(`copied from ${source.label}`);
   }
 
   function touch(name: string) {
@@ -443,6 +459,10 @@ export function RuleEditor({
           <div className="lg:hidden">
             <PostPreview post={post} />
           </div>
+
+          {ruleExists ? null : (
+            <RuleStarter sources={sources} onPick={applySource} />
+          )}
 
           <SwitchRow
             id={`${uid}-active`}

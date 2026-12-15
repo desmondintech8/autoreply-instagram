@@ -128,10 +128,7 @@ export function EventList({
               <OutcomeBadge outcome={item.outcome} />
               <Clicked clicked={item.clicked} />
             </span>
-            <Reason
-              reason={item.failureReason}
-              metaError={item.metaError}
-            />
+            <Reason reason={item.failureReason} metaError={item.metaError} />
           </li>
         ))}
       </ul>
