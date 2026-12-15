@@ -24,7 +24,7 @@ export default async function SignInPage() {
         </div>
         <h1 className="text-display text-text lg:text-[56px]">autoreply</h1>
         <p className="text-display-sub text-text-muted">
-          comment a keyword, get a dm
+          your reel comments, answered in DMs
         </p>
       </header>
 

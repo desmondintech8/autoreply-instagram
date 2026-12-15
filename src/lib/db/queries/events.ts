@@ -1,4 +1,13 @@
-import { and, count, eq, gte, isNotNull, isNull, sql } from "drizzle-orm";
+import {
+  and,
+  count,
+  eq,
+  gte,
+  inArray,
+  isNotNull,
+  isNull,
+  sql,
+} from "drizzle-orm";
 import { db, events, rules } from "@/lib/db";
 
 // See planning/01-prd.md#4-data-model and CL-005
@@ -120,4 +129,113 @@ export async function setLastPublicReplyIdx(
     .update(rules)
     .set({ lastPublicReplyIdx: idx })
     .where(eq(rules.id, ruleId));
+}
+
+export async function setupProgress(): Promise<{
+  commented: boolean;
+  delivered: boolean;
+}> {
+  const [row] = await db
+    .select({
+      commented: sql<boolean>`count(*) > 0`,
+      delivered: sql<boolean>`count(*) filter (where ${events.outcome} in ('sent','unlocked')) > 0`,
+    })
+    .from(events);
+  return {
+    commented: row?.commented ?? false,
+    delivered: row?.delivered ?? false,
+  };
+}
+
+export const RETRY_OUTCOMES = ["failed", "skipped_rate_limit"] as const;
+const NO_RETRY_REASONS = ["stuck_processing"];
+
+export function canRetry(
+  outcome: string,
+  failureReason: string | null,
+  commentedAt: Date,
+  maxAgeMs: number,
+): boolean {
+  if (!(RETRY_OUTCOMES as readonly string[]).includes(outcome)) return false;
+  if (failureReason && NO_RETRY_REASONS.includes(failureReason)) return false;
+  return Date.now() - commentedAt.getTime() < maxAgeMs;
+}
+
+export type RetryClaim =
+  | {
+      status: "claimed";
+      id: number;
+      ruleId: number;
+      commentId: string;
+      linkCode: string;
+    }
+  | { status: "not_retriable" }
+  | { status: "already_delivered" };
+
+export async function claimEventForRetry(
+  id: number,
+  newLinkCode: string,
+  maxAgeMs: number,
+): Promise<RetryClaim> {
+  const [row] = await db
+    .select()
+    .from(events)
+    .where(eq(events.id, id))
+    .limit(1);
+  if (
+    !row ||
+    row.ruleId === null ||
+    !canRetry(row.outcome, row.failureReason, row.commentedAt, maxAgeMs)
+  ) {
+    return { status: "not_retriable" };
+  }
+  try {
+    const [claimed] = await db
+      .update(events)
+      .set({
+        outcome: "processing",
+        failureReason: null,
+        metaError: null,
+        dmSentAt: null,
+        linkCode: row.linkCode ?? newLinkCode,
+      })
+      .where(
+        and(eq(events.id, id), inArray(events.outcome, [...RETRY_OUTCOMES])),
+      )
+      .returning({ linkCode: events.linkCode });
+    if (!claimed?.linkCode) return { status: "not_retriable" };
+    return {
+      status: "claimed",
+      id,
+      ruleId: row.ruleId,
+      commentId: row.commentId,
+      linkCode: claimed.linkCode,
+    };
+  } catch (error) {
+    const e = error as { code?: string; cause?: { code?: string } } | null;
+    if (e?.code === "23505" || e?.cause?.code === "23505") {
+      return { status: "already_delivered" };
+    }
+    throw error;
+  }
+}
+
+export async function getEventOutcome(id: number): Promise<string | null> {
+  const [row] = await db
+    .select({ outcome: events.outcome })
+    .from(events)
+    .where(eq(events.id, id))
+    .limit(1);
+  return row?.outcome ?? null;
+}
+
+export async function countMatchedSince(
+  mediaId: string,
+  since: Date,
+): Promise<number> {
+  const [row] = await db
+    .select({ n: count() })
+    .from(events)
+    .where(and(eq(events.mediaId, mediaId), gte(events.commentedAt, since)));
+  return row?.n ?? 0;
 }

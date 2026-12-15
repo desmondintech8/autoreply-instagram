@@ -11,6 +11,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import type { PostEvent } from "@/lib/db/queries/post-events";
+import { RetryButton } from "./retry-button";
 
 // See planning/02-design.md#scr-06-post-detail-event-list
 
@@ -56,6 +57,26 @@ const REASONS: Record<string, string> = {
 export function friendlyReason(reason: string | null): string {
   if (!reason) return "";
   return REASONS[reason] ?? reason.replaceAll("_", " ").toLowerCase();
+}
+
+function Reason({
+  reason,
+  metaError,
+}: {
+  reason: string | null;
+  metaError: string | null;
+}) {
+  if (!reason) return null;
+  return (
+    <span className="grid gap-0.5 text-caption text-text-muted">
+      <span className="break-words">{friendlyReason(reason)}</span>
+      {metaError ? (
+        <span dir="auto" className="break-words italic">
+          meta said: {metaError}
+        </span>
+      ) : null}
+    </span>
+  );
 }
 
 function ReplyStatus({ status }: { status: string | null }) {
@@ -107,12 +128,11 @@ export function EventList({
             <span className="flex flex-wrap items-center gap-2">
               <OutcomeBadge outcome={item.outcome} />
               <Clicked clicked={item.clicked} />
+              {item.retriable ? (
+                <RetryButton eventId={item.id} username={item.username} />
+              ) : null}
             </span>
-            {item.failureReason ? (
-              <span className="text-caption text-text-muted">
-                {friendlyReason(item.failureReason)}
-              </span>
-            ) : null}
+            <Reason reason={item.failureReason} metaError={item.metaError} />
           </li>
         ))}
       </ul>
@@ -145,10 +165,18 @@ export function EventList({
                 <When date={item.commentedAt} />
               </TableCell>
               <TableCell>
-                <OutcomeBadge outcome={item.outcome} />
+                <span className="flex flex-wrap items-center gap-2">
+                  <OutcomeBadge outcome={item.outcome} />
+                  {item.retriable ? (
+                    <RetryButton eventId={item.id} username={item.username} />
+                  ) : null}
+                </span>
               </TableCell>
-              <TableCell className="max-w-32 truncate text-caption text-text-muted">
-                {friendlyReason(item.failureReason)}
+              <TableCell className="min-w-36 max-w-60 whitespace-normal">
+                <Reason
+                  reason={item.failureReason}
+                  metaError={item.metaError}
+                />
               </TableCell>
               <TableCell>
                 <Clicked clicked={item.clicked} at={item.firstClickAt} />

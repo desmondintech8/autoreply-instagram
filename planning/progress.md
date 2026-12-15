@@ -15,6 +15,9 @@ Phase: MVP built on `preview` (2026-12-06, pure build mode D-035). All 16 tasks 
 
 Scope: MVP = SP-001 to SP-003 + F-001 to F-011 (11 features). v1 = F-012 to F-015. Later = F-016 to F-021.
 
+## UX batch (2026-12-15, branch `task/v1-ux-batch`, merged to `preview`)
+Fixes: segmented control no-wrap, add rule button in the rule column, full failure reason plus Meta error on post detail, sign-in tagline. Features: DM preview in the rule editor, setup checklist on Home, start a rule from the last rule or another post's, retry failed and rate-limited DMs within 7 days (F-019), Posts sorting and two-line captions, leads CSV export (`/api/export/leads`), web push and installable PWA plus a post-spike alert at 20 matched comments an hour (F-012). lint, typecheck and build green; checked locally against a fake Meta API. No schema change. Push needs `VAPID_*` env vars (`npm run vapid`). Automated tests still deferred (D-035).
+
 ## Next step
 1. Owner prepares: Meta developer app, IG account set to Creator/Business and public, a second IG account for commenting, Supabase project access, Vercel account, GitHub private repo `autoreply-instagram`.
 2. des-build Phase 0: SP-001 (comment webhook with Standard Access + Live mode), SP-002 (postback grants follow-status consent), SP-003 (button in private reply). If SP-001 fails: stop and ask the owner (no polling, D-005).

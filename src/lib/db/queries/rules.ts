@@ -91,6 +91,36 @@ export async function listLiveRules(): Promise<RuleRecord[]> {
   return rows.map(toRecord);
 }
 
+export type RuleSource = {
+  id: number;
+  caption: string | null;
+  deleted: boolean;
+  values: RuleFormValues;
+};
+
+export async function listRuleSources(
+  excludeMediaId: string,
+  limit = 20,
+): Promise<RuleSource[]> {
+  const rows = await db
+    .select()
+    .from(rules)
+    .where(
+      and(isNotNull(rules.mediaId), sql`${rules.mediaId} <> ${excludeMediaId}`),
+    )
+    .orderBy(desc(rules.updatedAt), desc(rules.id))
+    .limit(limit);
+  return rows.map((row) => {
+    const record = toRecord(row);
+    return {
+      id: record.id,
+      caption: record.mediaCaption,
+      deleted: row.deletedAt !== null,
+      values: record.values,
+    };
+  });
+}
+
 export async function listLiveRuleMediaIds(): Promise<Set<string>> {
   const rows = await db
     .select({ mediaId: rules.mediaId })

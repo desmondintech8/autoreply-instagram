@@ -6,6 +6,7 @@ import {
   OutcomeFilterChips,
   outcomeHref,
 } from "@/components/events/outcome-filter";
+import { ExportButton } from "@/components/posts/export-button";
 import { captionStart } from "@/components/posts/format";
 import { PostThumbnail } from "@/components/posts/post-thumbnail";
 import { EmptyState } from "@/components/shell/empty-state";
@@ -76,9 +77,12 @@ export default async function PostDetailPage({
       <PageHeader
         title="post"
         actions={
-          <Button asChild variant="ghost">
-            <Link href="/posts">back to posts</Link>
-          </Button>
+          <div className="flex flex-wrap justify-end gap-2">
+            <ExportButton mediaId={mediaId} />
+            <Button asChild variant="ghost">
+              <Link href="/posts">back to posts</Link>
+            </Button>
+          </div>
         }
       />
       <section className="flex items-start gap-3">

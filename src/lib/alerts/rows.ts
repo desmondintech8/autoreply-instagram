@@ -1,5 +1,6 @@
 import { and, desc, eq, gte, isNull } from "drizzle-orm";
 import { alerts, db } from "@/lib/db";
+import { pushAlert } from "./push";
 
 export type AlertType =
   | "token_expiring"
@@ -7,7 +8,8 @@ export type AlertType =
   | "no_webhook"
   | "dm_failure"
   | "follow_status_unavailable"
-  | "rate_limit";
+  | "rate_limit"
+  | "post_spike";
 
 export const HOUR_MS = 60 * 60 * 1000;
 export const DAY_MS = 24 * HOUR_MS;
@@ -24,7 +26,11 @@ export async function createAlert(
     .where(and(eq(alerts.type, type), gte(alerts.createdAt, since)))
     .limit(1);
   if (recent) return false;
-  await db.insert(alerts).values({ type, message });
+  const [row] = await db
+    .insert(alerts)
+    .values({ type, message })
+    .returning({ id: alerts.id });
+  if (row) await pushAlert(row.id, type, message);
   return true;
 }
 
