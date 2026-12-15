@@ -228,3 +228,14 @@ export async function getEventOutcome(id: number): Promise<string | null> {
     .limit(1);
   return row?.outcome ?? null;
 }
+
+export async function countMatchedSince(
+  mediaId: string,
+  since: Date,
+): Promise<number> {
+  const [row] = await db
+    .select({ n: count() })
+    .from(events)
+    .where(and(eq(events.mediaId, mediaId), gte(events.commentedAt, since)));
+  return row?.n ?? 0;
+}

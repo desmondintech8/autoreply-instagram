@@ -4,6 +4,7 @@ import {
   Clock,
   Gauge,
   PlugsConnected,
+  TrendUp,
   UserCircleMinus,
   WarningCircle,
   XCircle,
@@ -18,6 +19,7 @@ export const alertIcons: Record<string, Icon> = {
   dm_failure: XCircle,
   follow_status_unavailable: UserCircleMinus,
   rate_limit: Gauge,
+  post_spike: TrendUp,
 };
 
 export function alertIcon(type: string): Icon {
@@ -26,5 +28,6 @@ export function alertIcon(type: string): Icon {
 
 export function alertHref(type: string): string | null {
   if (type === "dm_failure" || type === "rate_limit") return null;
+  if (type === "post_spike") return "/posts?sort=matched";
   return "/settings";
 }

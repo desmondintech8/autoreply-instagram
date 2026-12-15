@@ -27,6 +27,7 @@ import { pickDraftForPost } from "@/lib/rules/drafts";
 import { matchComment } from "@/lib/rules/matcher";
 import {
   COMMENT_MAX_AGE_MS,
+  checkPostSpike,
   isExpired,
   raiseRateLimitAlert,
   reserveSendSlot,
@@ -133,8 +134,8 @@ export async function ingestComment(
   }
 
   const eventId = inserted.id;
-  return () =>
-    deliver({
+  return async () => {
+    await deliver({
       eventId,
       ruleId: rule.id,
       commentId,
@@ -142,6 +143,12 @@ export async function ingestComment(
       accessTokenEnc: account.accessTokenEnc,
       igUserId: account.igUserId,
     });
+    await checkPostSpike(
+      mediaId,
+      rule.values.matchMode === "regex" ? undefined : rule.values.keywords[0],
+      rule.mediaCaption,
+    ).catch(() => undefined);
+  };
 }
 
 export type RetryResult =

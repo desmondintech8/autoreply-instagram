@@ -4,7 +4,11 @@ import { fontSans } from "@/theme/fonts";
 import { pwa, themeCss } from "@/theme/tokens";
 import "./globals.css";
 
-export const metadata: Metadata = { title: "autoreply" };
+export const metadata: Metadata = {
+  title: "autoreply",
+  appleWebApp: { capable: true, title: "autoreply", statusBarStyle: "default" },
+  icons: { apple: "/icons/apple-touch-icon.png" },
+};
 
 export const viewport: Viewport = {
   themeColor: pwa.themeColor,
