@@ -1,5 +1,5 @@
 import { eq, inArray } from "drizzle-orm";
-import webpush from "web-push";
+import * as webpush from "web-push";
 import { alerts, db, pushSubscriptions } from "@/lib/db";
 import { getEnv } from "@/lib/env";
 
