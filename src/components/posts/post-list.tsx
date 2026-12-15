@@ -1,4 +1,9 @@
-import { CaretRight, PencilSimple, Plus } from "@phosphor-icons/react/ssr";
+import {
+  CaretDown,
+  CaretRight,
+  PencilSimple,
+  Plus,
+} from "@phosphor-icons/react/ssr";
 import Link from "next/link";
 import { RuleStatusBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -12,9 +17,11 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import {
+  clickRate,
   EMPTY_STATS,
   formatClickRate,
   getStatsByPost,
+  type Stats,
 } from "@/lib/db/queries/stats";
 import { captionStart, formatPostDate, mediaTypeLabel } from "./format";
 import { PostThumbnail } from "./post-thumbnail";
@@ -29,6 +36,112 @@ export type PostRowData = {
   postedAt: Date | null;
   ruleStatus: "active" | "paused" | "none";
 };
+
+export const POST_SORTS = [
+  "newest",
+  "matched",
+  "delivered",
+  "clicks",
+  "rate",
+] as const;
+
+export type PostSort = (typeof POST_SORTS)[number];
+
+const SORT_LABEL: Record<PostSort, string> = {
+  newest: "newest",
+  matched: "matched",
+  delivered: "delivered",
+  clicks: "clicks",
+  rate: "click rate",
+};
+
+export function parsePostSort(value: string | string[] | undefined): PostSort {
+  return POST_SORTS.find((item) => item === value) ?? "newest";
+}
+
+function sortValue(sort: PostSort, st: Stats): number {
+  if (sort === "matched") return st.matched;
+  if (sort === "delivered") return st.delivered;
+  if (sort === "clicks") return st.uniqueClicks;
+  return clickRate(st) ?? -1;
+}
+
+function sortRows(
+  rows: PostRowData[],
+  sort: PostSort,
+  stats: Map<string, Stats>,
+): PostRowData[] {
+  if (sort === "newest") return rows;
+  return rows
+    .map((row, index) => ({ row, index }))
+    .sort((a, b) => {
+      const diff =
+        sortValue(sort, stats.get(b.row.mediaId) ?? EMPTY_STATS) -
+        sortValue(sort, stats.get(a.row.mediaId) ?? EMPTY_STATS);
+      return diff !== 0 ? diff : a.index - b.index;
+    })
+    .map((item) => item.row);
+}
+
+function SortHead({
+  sort,
+  current,
+  numeric = true,
+  className,
+}: {
+  sort: PostSort;
+  current: PostSort;
+  numeric?: boolean;
+  className?: string;
+}) {
+  const active = sort === current;
+  return (
+    <TableHead
+      data-numeric={numeric || undefined}
+      aria-sort={active ? "descending" : undefined}
+      className={className}
+    >
+      <Link
+        href={sort === "newest" ? "/posts" : `/posts?sort=${sort}`}
+        scroll={false}
+        className={
+          active
+            ? "inline-flex items-center gap-1 font-bold text-text"
+            : "inline-flex items-center gap-1 hover:text-text"
+        }
+      >
+        {sort === "newest" ? "post" : SORT_LABEL[sort].replace("click ", "")}
+        {active ? <CaretDown size={12} aria-hidden /> : null}
+      </Link>
+    </TableHead>
+  );
+}
+
+function MobileSort({ current }: { current: PostSort }) {
+  return (
+    <nav
+      aria-label="sort posts"
+      className="flex flex-wrap items-center gap-x-3 gap-y-1 text-caption text-text-muted md:hidden"
+    >
+      <span>sort:</span>
+      {POST_SORTS.map((sort) => (
+        <Link
+          key={sort}
+          href={sort === "newest" ? "/posts" : `/posts?sort=${sort}`}
+          scroll={false}
+          aria-current={sort === current ? "true" : undefined}
+          className={
+            sort === current
+              ? "font-bold text-text underline underline-offset-4"
+              : "hover:text-text"
+          }
+        >
+          {SORT_LABEL[sort]}
+        </Link>
+      ))}
+    </nav>
+  );
+}
 
 function RuleAction({
   mediaId,
@@ -61,10 +174,18 @@ function RuleAction({
   );
 }
 
-export async function PostList({ rows }: { rows: PostRowData[] }) {
+export async function PostList({
+  rows: unsorted,
+  sort = "newest",
+}: {
+  rows: PostRowData[];
+  sort?: PostSort;
+}) {
   const stats = await getStatsByPost(7);
+  const rows = sortRows(unsorted, sort, stats);
   return (
     <>
+      <MobileSort current={sort} />
       <ul className="divide-y divide-border overflow-hidden rounded-md border border-border bg-surface md:hidden">
         {rows.map((row) => {
           const start = captionStart(row.caption);
@@ -134,14 +255,15 @@ export async function PostList({ rows }: { rows: PostRowData[] }) {
         <TableCaption>posts with stats for the last 7 days</TableCaption>
         <TableHeader>
           <TableRow>
-            <TableHead className="px-3">post</TableHead>
+            <SortHead
+              sort="newest"
+              current={sort}
+              numeric={false}
+              className="px-3"
+            />
             <TableHead className="px-2">rule</TableHead>
-            <TableHead data-numeric className="px-2">
-              matched
-            </TableHead>
-            <TableHead data-numeric className="px-2">
-              delivered
-            </TableHead>
+            <SortHead sort="matched" current={sort} className="px-2" />
+            <SortHead sort="delivered" current={sort} className="px-2" />
             <TableHead data-numeric className="hidden px-2 xl:table-cell">
               pending
             </TableHead>
@@ -154,12 +276,12 @@ export async function PostList({ rows }: { rows: PostRowData[] }) {
             <TableHead data-numeric className="hidden px-2 xl:table-cell">
               skipped
             </TableHead>
-            <TableHead data-numeric className="hidden px-2 xl:table-cell">
-              clicks
-            </TableHead>
-            <TableHead data-numeric className="px-2">
-              rate
-            </TableHead>
+            <SortHead
+              sort="clicks"
+              current={sort}
+              className="hidden px-2 xl:table-cell"
+            />
+            <SortHead sort="rate" current={sort} className="px-2" />
             <TableHead className="px-2 text-right">
               <span className="sr-only">actions</span>
             </TableHead>
@@ -176,7 +298,7 @@ export async function PostList({ rows }: { rows: PostRowData[] }) {
                 : `/posts/${encoded}`;
             return (
               <TableRow key={row.mediaId}>
-                <TableCell className="w-full min-w-40 max-w-0 px-3">
+                <TableCell className="w-full min-w-64 max-w-0 px-3 py-2">
                   <Link
                     href={href}
                     aria-label={`view events: ${start}`}
@@ -188,7 +310,10 @@ export async function PostList({ rows }: { rows: PostRowData[] }) {
                       mediaType={row.mediaType}
                     />
                     <span className="grid min-w-0 gap-0.5">
-                      <span className="line-clamp-1 text-body text-text">
+                      <span
+                        title={start}
+                        className="line-clamp-2 text-body text-text"
+                      >
                         {start}
                       </span>
                       <span className="text-caption text-text-muted">
