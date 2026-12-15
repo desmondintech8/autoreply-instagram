@@ -1,6 +1,7 @@
-import { CaretRight, PencilSimple } from "@phosphor-icons/react/ssr";
+import { CaretRight, PencilSimple, Plus } from "@phosphor-icons/react/ssr";
 import Link from "next/link";
 import { RuleStatusBadge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import {
   Table,
   TableBody,
@@ -29,6 +30,37 @@ export type PostRowData = {
   ruleStatus: "active" | "paused" | "none";
 };
 
+function RuleAction({
+  mediaId,
+  status,
+  caption,
+}: {
+  mediaId: string;
+  status: PostRowData["ruleStatus"];
+  caption: string;
+}) {
+  const href = `/posts/${encodeURIComponent(mediaId)}/edit`;
+  if (status === "none") {
+    return (
+      <Button asChild variant="ghost" size="sm" className="shrink-0">
+        <Link href={href} aria-label={`add rule: ${caption}`}>
+          <Plus size={16} aria-hidden />
+          add rule
+        </Link>
+      </Button>
+    );
+  }
+  return (
+    <Link
+      href={href}
+      aria-label={`edit rule: ${caption}`}
+      className="grid size-10 shrink-0 place-items-center rounded-md text-text hover:bg-border"
+    >
+      <PencilSimple size={18} aria-hidden />
+    </Link>
+  );
+}
+
 export async function PostList({ rows }: { rows: PostRowData[] }) {
   const stats = await getStatsByPost(7);
   return (
@@ -41,8 +73,6 @@ export async function PostList({ rows }: { rows: PostRowData[] }) {
           const matched = rowStats?.matched ?? 0;
           const delivered = rowStats?.delivered ?? 0;
           const rate = rowStats ? formatClickRate(rowStats) : "n/a";
-          const editLabel =
-            row.ruleStatus === "none" ? "add rule" : "edit rule";
           const mainHref =
             row.ruleStatus === "none" && matched === 0
               ? `/posts/${encoded}/edit`
@@ -89,13 +119,13 @@ export async function PostList({ rows }: { rows: PostRowData[] }) {
                   className="shrink-0 text-text-muted"
                 />
               </Link>
-              <Link
-                href={`/posts/${encoded}/edit`}
-                aria-label={`${editLabel}: ${start}`}
-                className="mr-2 grid size-10 shrink-0 place-items-center rounded-md text-text hover:bg-border"
-              >
-                <PencilSimple size={18} aria-hidden />
-              </Link>
+              <span className="mr-2">
+                <RuleAction
+                  mediaId={row.mediaId}
+                  status={row.ruleStatus}
+                  caption={start}
+                />
+              </span>
             </li>
           );
         })}
@@ -130,7 +160,7 @@ export async function PostList({ rows }: { rows: PostRowData[] }) {
             <TableHead data-numeric className="px-2">
               rate
             </TableHead>
-            <TableHead className="w-12 px-2">
+            <TableHead className="px-2 text-right">
               <span className="sr-only">actions</span>
             </TableHead>
           </TableRow>
@@ -197,14 +227,12 @@ export async function PostList({ rows }: { rows: PostRowData[] }) {
                 <TableCell data-numeric className="px-2">
                   {formatClickRate(st)}
                 </TableCell>
-                <TableCell className="px-2">
-                  <Link
-                    href={`/posts/${encoded}/edit`}
-                    aria-label={`${row.ruleStatus === "none" ? "add rule" : "edit rule"}: ${start}`}
-                    className="grid size-10 place-items-center rounded-md text-text hover:bg-border"
-                  >
-                    <PencilSimple size={18} aria-hidden />
-                  </Link>
+                <TableCell className="px-2 text-right">
+                  <RuleAction
+                    mediaId={row.mediaId}
+                    status={row.ruleStatus}
+                    caption={start}
+                  />
                 </TableCell>
               </TableRow>
             );
