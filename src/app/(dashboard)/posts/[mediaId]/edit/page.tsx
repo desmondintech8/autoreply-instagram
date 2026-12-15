@@ -9,6 +9,7 @@ import { type EditorPost, RuleEditor } from "@/components/rules/rule-editor";
 import { EmptyState } from "@/components/shell/empty-state";
 import { Button } from "@/components/ui/button";
 import { requireOwner } from "@/lib/auth/guard";
+import { getAccount } from "@/lib/db/queries/account";
 import { getLiveRuleByMedia } from "@/lib/db/queries/rules";
 import { getLatestMedia } from "@/lib/meta/media";
 
@@ -21,8 +22,11 @@ export default async function RuleEditorPage({
 }) {
   await requireOwner();
   const { mediaId } = await params;
-  const rule = await getLiveRuleByMedia(mediaId);
-  const media = await getLatestMedia();
+  const [rule, media, account] = await Promise.all([
+    getLiveRuleByMedia(mediaId),
+    getLatestMedia(),
+    getAccount(),
+  ]);
   const livePost =
     media.status === "ok"
       ? media.posts.find((item) => item.id === mediaId)
@@ -75,6 +79,7 @@ export default async function RuleEditorPage({
       post={post}
       initial={initial}
       ruleExists={rule !== null}
+      username={account?.username ?? null}
     />
   );
 }

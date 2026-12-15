@@ -51,6 +51,7 @@ import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { MAX_REGEX_LENGTH, type MatchMode } from "@/lib/rules/types";
 import { validateRule } from "@/lib/rules/validate";
+import { DmPreview } from "./dm-preview";
 import {
   FOLLOW_BUTTON_TEXT,
   limitErrors,
@@ -173,10 +174,12 @@ export function RuleEditor({
   post,
   initial,
   ruleExists,
+  username = null,
 }: {
   post: EditorPost;
   initial: RuleFormValues;
   ruleExists: boolean;
+  username?: string | null;
 }) {
   const router = useRouter();
   const uid = useId();
@@ -653,6 +656,10 @@ export function RuleEditor({
             ) : null}
           </div>
 
+          <div className="lg:hidden">
+            <DmPreview values={values} username={username} />
+          </div>
+
           <div className="sticky bottom-0 z-10 -mx-4 flex items-center justify-end gap-2 border-t border-border bg-bg px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] lg:mx-0 lg:px-0">
             <Button variant="ghost" onClick={() => leave("/posts")}>
               cancel
@@ -665,6 +672,7 @@ export function RuleEditor({
 
         <aside className="hidden gap-6 lg:sticky lg:top-6 lg:grid">
           <PostPreview post={post} />
+          <DmPreview values={values} username={username} />
           {testBox}
         </aside>
       </form>
