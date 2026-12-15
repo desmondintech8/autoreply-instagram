@@ -143,7 +143,7 @@ function MobileSort({ current }: { current: PostSort }) {
   );
 }
 
-function RuleAction({
+function RuleCell({
   mediaId,
   status,
   caption,
@@ -152,20 +152,30 @@ function RuleAction({
   status: PostRowData["ruleStatus"];
   caption: string;
 }) {
-  const href = `/posts/${encodeURIComponent(mediaId)}/edit`;
-  if (status === "none") {
-    return (
-      <Button asChild variant="ghost" size="sm" className="shrink-0">
-        <Link href={href} aria-label={`add rule: ${caption}`}>
-          <Plus size={16} aria-hidden />
-          add rule
-        </Link>
-      </Button>
-    );
-  }
+  if (status !== "none") return <RuleStatusBadge status={status} />;
+  return (
+    <Button asChild variant="ghost" size="sm" className="shrink-0">
+      <Link
+        href={`/posts/${encodeURIComponent(mediaId)}/edit`}
+        aria-label={`add rule: ${caption}`}
+      >
+        <Plus size={16} aria-hidden />
+        add rule
+      </Link>
+    </Button>
+  );
+}
+
+function EditRuleLink({
+  mediaId,
+  caption,
+}: {
+  mediaId: string;
+  caption: string;
+}) {
   return (
     <Link
-      href={href}
+      href={`/posts/${encodeURIComponent(mediaId)}/edit`}
       aria-label={`edit rule: ${caption}`}
       className="grid size-10 shrink-0 place-items-center rounded-md text-text hover:bg-border"
     >
@@ -233,7 +243,9 @@ export async function PostList({
                     days)
                   </span>
                 </span>
-                <RuleStatusBadge status={row.ruleStatus} />
+                {row.ruleStatus === "none" ? null : (
+                  <RuleStatusBadge status={row.ruleStatus} />
+                )}
                 <CaretRight
                   size={16}
                   aria-hidden
@@ -241,11 +253,15 @@ export async function PostList({
                 />
               </Link>
               <span className="mr-2">
-                <RuleAction
-                  mediaId={row.mediaId}
-                  status={row.ruleStatus}
-                  caption={start}
-                />
+                {row.ruleStatus === "none" ? (
+                  <RuleCell
+                    mediaId={row.mediaId}
+                    status={row.ruleStatus}
+                    caption={start}
+                  />
+                ) : (
+                  <EditRuleLink mediaId={row.mediaId} caption={start} />
+                )}
               </span>
             </li>
           );
@@ -264,16 +280,16 @@ export async function PostList({
             <TableHead className="px-2">rule</TableHead>
             <SortHead sort="matched" current={sort} className="px-2" />
             <SortHead sort="delivered" current={sort} className="px-2" />
-            <TableHead data-numeric className="hidden px-2 xl:table-cell">
+            <TableHead data-numeric className="hidden px-2 2xl:table-cell">
               pending
             </TableHead>
-            <TableHead data-numeric className="hidden px-2 xl:table-cell">
+            <TableHead data-numeric className="hidden px-2 2xl:table-cell">
               exhausted
             </TableHead>
             <TableHead data-numeric className="hidden px-2 xl:table-cell">
               failed
             </TableHead>
-            <TableHead data-numeric className="hidden px-2 xl:table-cell">
+            <TableHead data-numeric className="hidden px-2 2xl:table-cell">
               skipped
             </TableHead>
             <SortHead
@@ -298,7 +314,7 @@ export async function PostList({
                 : `/posts/${encoded}`;
             return (
               <TableRow key={row.mediaId}>
-                <TableCell className="w-full min-w-64 max-w-0 px-3 py-2">
+                <TableCell className="w-full min-w-56 max-w-0 px-3 py-2">
                   <Link
                     href={href}
                     aria-label={`view events: ${start}`}
@@ -326,7 +342,11 @@ export async function PostList({
                   </Link>
                 </TableCell>
                 <TableCell className="px-2">
-                  <RuleStatusBadge status={row.ruleStatus} />
+                  <RuleCell
+                    mediaId={row.mediaId}
+                    status={row.ruleStatus}
+                    caption={start}
+                  />
                 </TableCell>
                 <TableCell data-numeric className="px-2">
                   {st.matched}
@@ -334,16 +354,16 @@ export async function PostList({
                 <TableCell data-numeric className="px-2">
                   {st.delivered}
                 </TableCell>
-                <TableCell data-numeric className="hidden px-2 xl:table-cell">
+                <TableCell data-numeric className="hidden px-2 2xl:table-cell">
                   {st.gatePending}
                 </TableCell>
-                <TableCell data-numeric className="hidden px-2 xl:table-cell">
+                <TableCell data-numeric className="hidden px-2 2xl:table-cell">
                   {st.gateExhausted}
                 </TableCell>
                 <TableCell data-numeric className="hidden px-2 xl:table-cell">
                   {st.failed}
                 </TableCell>
-                <TableCell data-numeric className="hidden px-2 xl:table-cell">
+                <TableCell data-numeric className="hidden px-2 2xl:table-cell">
                   {st.skipped}
                 </TableCell>
                 <TableCell data-numeric className="hidden px-2 xl:table-cell">
@@ -353,11 +373,9 @@ export async function PostList({
                   {formatClickRate(st)}
                 </TableCell>
                 <TableCell className="px-2 text-right">
-                  <RuleAction
-                    mediaId={row.mediaId}
-                    status={row.ruleStatus}
-                    caption={start}
-                  />
+                  {row.ruleStatus === "none" ? null : (
+                    <EditRuleLink mediaId={row.mediaId} caption={start} />
+                  )}
                 </TableCell>
               </TableRow>
             );
