@@ -1,5 +1,7 @@
 import { and, desc, eq, inArray, ne, sql } from "drizzle-orm";
 import { db, events, rules } from "@/lib/db";
+import { COMMENT_MAX_AGE_MS } from "@/lib/pipeline/limits";
+import { canRetry } from "./events";
 
 // See planning/01-prd.md#f-009 and planning/decisions.md#D-022
 
@@ -52,6 +54,7 @@ export type PostEvent = {
   clicked: boolean;
   firstClickAt: Date | null;
   publicReplyStatus: string | null;
+  retriable: boolean;
 };
 
 export type PostEventPage = {
@@ -93,6 +96,12 @@ export async function listPostEvents(
     events: rows.slice(0, EVENTS_PAGE_SIZE).map((row) => ({
       ...row,
       firstClickAt: row.firstClickAt ? new Date(row.firstClickAt) : null,
+      retriable: canRetry(
+        row.outcome,
+        row.failureReason,
+        row.commentedAt,
+        COMMENT_MAX_AGE_MS,
+      ),
     })) as PostEvent[],
     hasNext: rows.length > EVENTS_PAGE_SIZE,
   };

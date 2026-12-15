@@ -11,6 +11,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import type { PostEvent } from "@/lib/db/queries/post-events";
+import { RetryButton } from "./retry-button";
 
 // See planning/02-design.md#scr-06-post-detail-event-list
 
@@ -127,6 +128,9 @@ export function EventList({
             <span className="flex flex-wrap items-center gap-2">
               <OutcomeBadge outcome={item.outcome} />
               <Clicked clicked={item.clicked} />
+              {item.retriable ? (
+                <RetryButton eventId={item.id} username={item.username} />
+              ) : null}
             </span>
             <Reason reason={item.failureReason} metaError={item.metaError} />
           </li>
@@ -161,7 +165,12 @@ export function EventList({
                 <When date={item.commentedAt} />
               </TableCell>
               <TableCell>
-                <OutcomeBadge outcome={item.outcome} />
+                <span className="flex flex-wrap items-center gap-2">
+                  <OutcomeBadge outcome={item.outcome} />
+                  {item.retriable ? (
+                    <RetryButton eventId={item.id} username={item.username} />
+                  ) : null}
+                </span>
               </TableCell>
               <TableCell className="min-w-36 max-w-60 whitespace-normal">
                 <Reason

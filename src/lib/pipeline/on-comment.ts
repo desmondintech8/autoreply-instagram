@@ -2,7 +2,9 @@ import { createAlert, HOUR_MS } from "@/lib/alerts/rows";
 import { decryptToken } from "@/lib/crypto/token-cipher";
 import { getAccount } from "@/lib/db/queries/account";
 import {
+  claimEventForRetry,
   getActiveRuleForSend,
+  getEventOutcome,
   insertEvent,
   setOutcome,
   setPublicReplyStatus,
@@ -23,7 +25,12 @@ import {
 } from "@/lib/meta/payloads";
 import { pickDraftForPost } from "@/lib/rules/drafts";
 import { matchComment } from "@/lib/rules/matcher";
-import { isExpired, raiseRateLimitAlert, reserveSendSlot } from "./limits";
+import {
+  COMMENT_MAX_AGE_MS,
+  isExpired,
+  raiseRateLimitAlert,
+  reserveSendSlot,
+} from "./limits";
 import { generateLinkCode } from "./link-code";
 import { postPublicReply } from "./public-reply";
 
@@ -135,6 +142,31 @@ export async function ingestComment(
       accessTokenEnc: account.accessTokenEnc,
       igUserId: account.igUserId,
     });
+}
+
+export type RetryResult =
+  | { ok: true; outcome: string }
+  | { ok: false; reason: "not_retriable" | "already_delivered" | "no_account" };
+
+export async function retryEvent(eventId: number): Promise<RetryResult> {
+  const account = await getAccount();
+  if (!account) return { ok: false, reason: "no_account" };
+  const claim = await claimEventForRetry(
+    eventId,
+    generateLinkCode(),
+    COMMENT_MAX_AGE_MS,
+  );
+  if (claim.status !== "claimed") return { ok: false, reason: claim.status };
+  await deliver({
+    eventId,
+    ruleId: claim.ruleId,
+    commentId: claim.commentId,
+    linkCode: claim.linkCode,
+    accessTokenEnc: account.accessTokenEnc,
+    igUserId: account.igUserId,
+  });
+  const outcome = await getEventOutcome(eventId);
+  return { ok: true, outcome: outcome ?? "failed" };
 }
 
 async function deliver(args: {
