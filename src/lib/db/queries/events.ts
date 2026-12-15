@@ -121,3 +121,19 @@ export async function setLastPublicReplyIdx(
     .set({ lastPublicReplyIdx: idx })
     .where(eq(rules.id, ruleId));
 }
+
+export async function setupProgress(): Promise<{
+  commented: boolean;
+  delivered: boolean;
+}> {
+  const [row] = await db
+    .select({
+      commented: sql<boolean>`count(*) > 0`,
+      delivered: sql<boolean>`count(*) filter (where ${events.outcome} in ('sent','unlocked')) > 0`,
+    })
+    .from(events);
+  return {
+    commented: row?.commented ?? false,
+    delivered: row?.delivered ?? false,
+  };
+}
