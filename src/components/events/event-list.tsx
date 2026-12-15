@@ -58,6 +58,26 @@ export function friendlyReason(reason: string | null): string {
   return REASONS[reason] ?? reason.replaceAll("_", " ").toLowerCase();
 }
 
+function Reason({
+  reason,
+  metaError,
+}: {
+  reason: string | null;
+  metaError: string | null;
+}) {
+  if (!reason) return null;
+  return (
+    <span className="grid gap-0.5 text-caption text-text-muted">
+      <span className="break-words">{friendlyReason(reason)}</span>
+      {metaError ? (
+        <span dir="auto" className="break-words italic">
+          meta said: {metaError}
+        </span>
+      ) : null}
+    </span>
+  );
+}
+
 function ReplyStatus({ status }: { status: string | null }) {
   if (!status) return <span className="text-caption text-text-muted">off</span>;
   if (status === "sent")
@@ -108,11 +128,10 @@ export function EventList({
               <OutcomeBadge outcome={item.outcome} />
               <Clicked clicked={item.clicked} />
             </span>
-            {item.failureReason ? (
-              <span className="text-caption text-text-muted">
-                {friendlyReason(item.failureReason)}
-              </span>
-            ) : null}
+            <Reason
+              reason={item.failureReason}
+              metaError={item.metaError}
+            />
           </li>
         ))}
       </ul>
@@ -147,8 +166,11 @@ export function EventList({
               <TableCell>
                 <OutcomeBadge outcome={item.outcome} />
               </TableCell>
-              <TableCell className="max-w-32 truncate text-caption text-text-muted">
-                {friendlyReason(item.failureReason)}
+              <TableCell className="min-w-36 max-w-60 whitespace-normal">
+                <Reason
+                  reason={item.failureReason}
+                  metaError={item.metaError}
+                />
               </TableCell>
               <TableCell>
                 <Clicked clicked={item.clicked} at={item.firstClickAt} />

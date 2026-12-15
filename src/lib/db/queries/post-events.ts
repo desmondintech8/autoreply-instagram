@@ -48,6 +48,7 @@ export type PostEvent = {
   commentedAt: Date;
   outcome: EventOutcome;
   failureReason: string | null;
+  metaError: string | null;
   clicked: boolean;
   firstClickAt: Date | null;
   publicReplyStatus: string | null;
@@ -78,6 +79,7 @@ export async function listPostEvents(
       commentedAt: events.commentedAt,
       outcome: events.outcome,
       failureReason: events.failureReason,
+      metaError: events.metaError,
       clicked: sql<boolean>`exists (select 1 from autoreply.clicks c where c.event_id = ${sql.raw("autoreply.events.id")})`,
       firstClickAt: sql<Date | null>`(select min(c.clicked_at) from autoreply.clicks c where c.event_id = ${sql.raw("autoreply.events.id")})`,
       publicReplyStatus: events.publicReplyStatus,
