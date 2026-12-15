@@ -1,6 +1,7 @@
 import { FilmReel, InstagramLogo } from "@phosphor-icons/react/ssr";
 import Link from "next/link";
 import { DraftList } from "@/components/drafts/draft-list";
+import { ExportButton } from "@/components/posts/export-button";
 import { formatPostDate } from "@/components/posts/format";
 import {
   PostList,
@@ -86,7 +87,15 @@ export default async function PostsPage({
 
   return (
     <>
-      <PageHeader title="posts" actions={<RefreshButton />} />
+      <PageHeader
+        title="posts"
+        actions={
+          <div className="flex flex-wrap justify-end gap-2">
+            <ExportButton />
+            <RefreshButton />
+          </div>
+        }
+      />
       {media.status === "error" ? (
         <Banner tone="danger">
           <BannerLead>couldn't load posts from instagram.</BannerLead> meta

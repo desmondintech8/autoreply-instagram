@@ -167,3 +167,43 @@ export async function countOutcomeFilters(
   }
   return counts;
 }
+
+export type LeadRow = {
+  username: string | null;
+  commentText: string | null;
+  commentedAt: Date;
+  mediaId: string;
+  caption: string | null;
+  permalink: string | null;
+  outcome: string;
+  dmSentAt: Date | null;
+  firstClickAt: Date | null;
+};
+
+export async function listLeads(mediaId?: string): Promise<LeadRow[]> {
+  const rows = await db
+    .select({
+      username: events.commenterUsername,
+      commentText: events.commentText,
+      commentedAt: events.commentedAt,
+      mediaId: events.mediaId,
+      caption: rules.mediaCaption,
+      permalink: rules.mediaPermalink,
+      outcome: events.outcome,
+      dmSentAt: events.dmSentAt,
+      firstClickAt: sql<Date | null>`(select min(c.clicked_at) from autoreply.clicks c where c.event_id = ${sql.raw("autoreply.events.id")})`,
+    })
+    .from(events)
+    .leftJoin(rules, eq(rules.id, events.ruleId))
+    .where(
+      mediaId
+        ? and(eq(events.mediaId, mediaId), ne(events.outcome, "processing"))
+        : ne(events.outcome, "processing"),
+    )
+    .orderBy(desc(events.commentedAt), desc(events.id))
+    .limit(50_000);
+  return rows.map((row) => ({
+    ...row,
+    firstClickAt: row.firstClickAt ? new Date(row.firstClickAt) : null,
+  }));
+}
