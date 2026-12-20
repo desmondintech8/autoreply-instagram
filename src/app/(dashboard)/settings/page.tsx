@@ -6,9 +6,12 @@ import {
 } from "@/components/settings/account-sections";
 import { ConnectForm } from "@/components/settings/connect-form";
 import { McpPanel } from "@/components/settings/mcp-panel";
+import { PushPanel } from "@/components/settings/push-panel";
 import { EmptyState } from "@/components/shell/empty-state";
 import { PageHeader } from "@/components/shell/page-header";
+import { pushConfigured } from "@/lib/alerts/push";
 import { requireOwner } from "@/lib/auth/guard";
+import { getEnv } from "@/lib/env";
 import { getAccountSummary } from "@/lib/meta/account";
 
 // See planning/02-design.md#scr-07-settings-instagram-connection
@@ -36,6 +39,11 @@ export default async function SettingsPage() {
           </>
         )}
         <WebhookPanel lastSeenAt={account?.webhookLastSeenAt ?? null} />
+        <PushPanel
+          publicKey={
+            pushConfigured() ? (getEnv().VAPID_PUBLIC_KEY ?? null) : null
+          }
+        />
         <McpPanel />
       </div>
     </>

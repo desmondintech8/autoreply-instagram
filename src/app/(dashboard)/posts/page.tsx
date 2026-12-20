@@ -1,8 +1,13 @@
 import { FilmReel, InstagramLogo } from "@phosphor-icons/react/ssr";
 import Link from "next/link";
 import { DraftList } from "@/components/drafts/draft-list";
+import { ExportButton } from "@/components/posts/export-button";
 import { formatPostDate } from "@/components/posts/format";
-import { PostList, type PostRowData } from "@/components/posts/post-list";
+import {
+  PostList,
+  type PostRowData,
+  parsePostSort,
+} from "@/components/posts/post-list";
 import { RefreshButton } from "@/components/posts/refresh-button";
 import { EmptyState } from "@/components/shell/empty-state";
 import { PageHeader } from "@/components/shell/page-header";
@@ -15,8 +20,13 @@ import { getLatestMedia } from "@/lib/meta/media";
 
 // See planning/02-design.md#scr-04-posts-list
 
-export default async function PostsPage() {
+export default async function PostsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ sort?: string | string[] }>;
+}) {
   await requireOwner();
+  const sort = parsePostSort((await searchParams).sort);
   const [media, liveRules, drafts] = await Promise.all([
     getLatestMedia(),
     listLiveRules(),
@@ -77,7 +87,15 @@ export default async function PostsPage() {
 
   return (
     <>
-      <PageHeader title="posts" actions={<RefreshButton />} />
+      <PageHeader
+        title="posts"
+        actions={
+          <div className="flex flex-wrap justify-end gap-2">
+            <ExportButton />
+            <RefreshButton />
+          </div>
+        }
+      />
       {media.status === "error" ? (
         <Banner tone="danger">
           <BannerLead>couldn't load posts from instagram.</BannerLead> meta
@@ -91,7 +109,7 @@ export default async function PostsPage() {
         </EmptyState>
       ) : (
         <>
-          <PostList rows={rows} />
+          <PostList rows={rows} sort={sort} />
           <p className="text-caption text-text-muted">
             dates in {getEnv().OWNER_TIMEZONE}
           </p>

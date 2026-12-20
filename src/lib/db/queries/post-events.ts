@@ -1,5 +1,7 @@
 import { and, desc, eq, inArray, ne, sql } from "drizzle-orm";
 import { db, events, rules } from "@/lib/db";
+import { COMMENT_MAX_AGE_MS } from "@/lib/pipeline/limits";
+import { canRetry } from "./events";
 
 // See planning/01-prd.md#f-009 and planning/decisions.md#D-022
 
@@ -48,9 +50,11 @@ export type PostEvent = {
   commentedAt: Date;
   outcome: EventOutcome;
   failureReason: string | null;
+  metaError: string | null;
   clicked: boolean;
   firstClickAt: Date | null;
   publicReplyStatus: string | null;
+  retriable: boolean;
 };
 
 export type PostEventPage = {
@@ -78,6 +82,7 @@ export async function listPostEvents(
       commentedAt: events.commentedAt,
       outcome: events.outcome,
       failureReason: events.failureReason,
+      metaError: events.metaError,
       clicked: sql<boolean>`exists (select 1 from autoreply.clicks c where c.event_id = ${sql.raw("autoreply.events.id")})`,
       firstClickAt: sql<Date | null>`(select min(c.clicked_at) from autoreply.clicks c where c.event_id = ${sql.raw("autoreply.events.id")})`,
       publicReplyStatus: events.publicReplyStatus,
@@ -91,6 +96,12 @@ export async function listPostEvents(
     events: rows.slice(0, EVENTS_PAGE_SIZE).map((row) => ({
       ...row,
       firstClickAt: row.firstClickAt ? new Date(row.firstClickAt) : null,
+      retriable: canRetry(
+        row.outcome,
+        row.failureReason,
+        row.commentedAt,
+        COMMENT_MAX_AGE_MS,
+      ),
     })) as PostEvent[],
     hasNext: rows.length > EVENTS_PAGE_SIZE,
   };
@@ -155,4 +166,44 @@ export async function countOutcomeFilters(
     }
   }
   return counts;
+}
+
+export type LeadRow = {
+  username: string | null;
+  commentText: string | null;
+  commentedAt: Date;
+  mediaId: string;
+  caption: string | null;
+  permalink: string | null;
+  outcome: string;
+  dmSentAt: Date | null;
+  firstClickAt: Date | null;
+};
+
+export async function listLeads(mediaId?: string): Promise<LeadRow[]> {
+  const rows = await db
+    .select({
+      username: events.commenterUsername,
+      commentText: events.commentText,
+      commentedAt: events.commentedAt,
+      mediaId: events.mediaId,
+      caption: rules.mediaCaption,
+      permalink: rules.mediaPermalink,
+      outcome: events.outcome,
+      dmSentAt: events.dmSentAt,
+      firstClickAt: sql<Date | null>`(select min(c.clicked_at) from autoreply.clicks c where c.event_id = ${sql.raw("autoreply.events.id")})`,
+    })
+    .from(events)
+    .leftJoin(rules, eq(rules.id, events.ruleId))
+    .where(
+      mediaId
+        ? and(eq(events.mediaId, mediaId), ne(events.outcome, "processing"))
+        : ne(events.outcome, "processing"),
+    )
+    .orderBy(desc(events.commentedAt), desc(events.id))
+    .limit(50_000);
+  return rows.map((row) => ({
+    ...row,
+    firstClickAt: row.firstClickAt ? new Date(row.firstClickAt) : null,
+  }));
 }

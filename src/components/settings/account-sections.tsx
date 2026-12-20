@@ -114,7 +114,7 @@ export function TokenHealthCard({ account }: { account: AccountSummary }) {
 export function WebhookPanel({ lastSeenAt }: { lastSeenAt: Date | null }) {
   const url = `${getEnv().APP_URL}/api/webhook`;
   return (
-    <Card>
+    <Card id="webhook" className="scroll-mt-20">
       <CardHeader>
         <CardTitle>webhook setup</CardTitle>
       </CardHeader>
