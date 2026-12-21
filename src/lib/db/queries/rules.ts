@@ -252,6 +252,32 @@ export async function hasActiveDraft(): Promise<boolean> {
   return Boolean(row);
 }
 
+export async function getDraft(id: number): Promise<DraftRecord | null> {
+  const [row] = await db
+    .select()
+    .from(rules)
+    .where(
+      and(eq(rules.id, id), isNull(rules.deletedAt), isNull(rules.mediaId)),
+    )
+    .limit(1);
+  return row ? toDraft(row) : null;
+}
+
+export async function updateDraft(
+  id: number,
+  values: RuleFormValues,
+  attachPhrase: string,
+): Promise<boolean> {
+  const updated = await db
+    .update(rules)
+    .set({ ...toColumns(values), attachPhrase })
+    .where(
+      and(eq(rules.id, id), isNull(rules.deletedAt), isNull(rules.mediaId)),
+    )
+    .returning({ id: rules.id });
+  return updated.length > 0;
+}
+
 export async function deleteDraft(id: number): Promise<boolean> {
   const updated = await db
     .update(rules)

@@ -1,4 +1,4 @@
-import { FilmReel, InstagramLogo } from "@phosphor-icons/react/ssr";
+import { FilmReel, InstagramLogo, Plus } from "@phosphor-icons/react/ssr";
 import Link from "next/link";
 import { DraftList } from "@/components/drafts/draft-list";
 import { ExportButton } from "@/components/posts/export-button";
@@ -37,6 +37,8 @@ export default async function PostsPage({
     keywords: draft.values.keywords,
     attachPhrase: draft.attachPhrase,
     createdLabel: formatPostDate(draft.createdAt),
+    createdAt: draft.createdAt.toISOString(),
+    active: draft.active,
   }));
 
   if (media.status === "not_connected") {
@@ -93,6 +95,12 @@ export default async function PostsPage({
           <div className="flex flex-wrap justify-end gap-2">
             <ExportButton />
             <RefreshButton />
+            <Button asChild>
+              <Link href="/posts/drafts/new">
+                <Plus size={20} aria-hidden />
+                new draft rule
+              </Link>
+            </Button>
           </div>
         }
       />

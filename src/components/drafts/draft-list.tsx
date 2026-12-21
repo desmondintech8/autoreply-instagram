@@ -1,6 +1,7 @@
 "use client";
 
-import { Trash } from "@phosphor-icons/react";
+import { PencilSimple, Trash } from "@phosphor-icons/react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { Badge } from "@/components/ui/badge";
@@ -16,6 +17,7 @@ import {
 } from "@/components/ui/dialog";
 import { toast } from "@/components/ui/sonner";
 import { deleteDraftAction } from "./actions";
+import { CaptionCheck } from "./caption-check";
 
 // See planning/01-prd.md#f-022 and planning/decisions.md#D-038
 
@@ -24,6 +26,8 @@ export type DraftRowData = {
   keywords: string[];
   attachPhrase: string;
   createdLabel: string;
+  createdAt: string;
+  active: boolean;
 };
 
 export function DraftList({ drafts }: { drafts: DraftRowData[] }) {
@@ -60,12 +64,22 @@ export function DraftList({ drafts }: { drafts: DraftRowData[] }) {
                     {keyword}
                   </Badge>
                 ))}
+                {draft.active ? null : <Badge tone="neutral">paused</Badge>}
               </div>
               <p className="text-caption text-text-muted">
                 attaches to the next post whose caption has "
                 {draft.attachPhrase}" - created {draft.createdLabel}
               </p>
             </div>
+            <Button variant="ghost" size="md" asChild>
+              <Link
+                href={`/posts/drafts/${draft.id}/edit`}
+                aria-label={`edit draft ${draft.attachPhrase}`}
+              >
+                <PencilSimple aria-hidden />
+                edit
+              </Link>
+            </Button>
             <Button
               variant="ghost"
               size="md"
@@ -78,6 +92,8 @@ export function DraftList({ drafts }: { drafts: DraftRowData[] }) {
           </li>
         ))}
       </ul>
+
+      <CaptionCheck drafts={drafts} />
 
       <AlertDialog
         open={target !== null}

@@ -23,6 +23,16 @@ import {
   saveRuleAction,
   setRuleActiveAction,
 } from "@/app/(dashboard)/posts/[mediaId]/edit/actions";
+import {
+  deleteDraftAction,
+  saveDraftAction,
+} from "@/components/drafts/actions";
+import {
+  attachPhraseError,
+  MAX_ATTACH_PHRASE_LENGTH,
+  resolveAttachPhrase,
+} from "@/components/drafts/attach-phrase";
+import { DraftCaptionCheck } from "@/components/drafts/draft-caption-check";
 import { PostThumbnail } from "@/components/posts/post-thumbnail";
 import { PageHeader } from "@/components/shell/page-header";
 import { Banner, BannerLead } from "@/components/ui/alert";
@@ -66,7 +76,7 @@ import { ReplyVariants } from "./reply-variants";
 import { RuleStarter, type StarterSource } from "./rule-starter";
 import { TestBox } from "./test-box";
 
-// See planning/02-design.md#scr-05-post-rule-editor
+// See planning/02-design.md#scr-05-post-rule-editor and planning/decisions.md#D-045
 
 export type EditorPost = {
   mediaId: string;
@@ -75,6 +85,11 @@ export type EditorPost = {
   thumbnailUrl: string | null;
   permalink: string | null;
   label: string;
+};
+
+export type EditorDraft = {
+  id: number | null;
+  attachPhrase: string;
 };
 
 const MODE_HELP: Record<MatchMode, string> = {
@@ -99,6 +114,7 @@ const FIELD_LABEL: Record<string, string> = {
   buttonLabel: "button label",
   gateText: "gate text",
   publicReplyVariants: "public replies",
+  attachPhrase: "caption phrase",
 };
 
 function fieldOf(key: string): string {
@@ -173,12 +189,14 @@ function PostPreview({ post }: { post: EditorPost }) {
 
 export function RuleEditor({
   post,
+  draft,
   initial,
   ruleExists,
   username = null,
   sources = [],
 }: {
-  post: EditorPost;
+  post?: EditorPost;
+  draft?: EditorDraft;
   initial: RuleFormValues;
   ruleExists: boolean;
   username?: string | null;
@@ -194,6 +212,7 @@ export function RuleEditor({
     initial.matchMode === "regex" ? (initial.keywords[0] ?? "") : "",
   );
   const [testComment, setTestComment] = useState("");
+  const [attachPhrase, setAttachPhrase] = useState(draft?.attachPhrase ?? "");
   const [touched, setTouched] = useState<Set<string>>(new Set());
   const [submitted, setSubmitted] = useState(false);
   const [serverErrors, setServerErrors] = useState<Record<string, string>>({});
@@ -203,7 +222,9 @@ export function RuleEditor({
   const [discardTarget, setDiscardTarget] = useState<string | null>(null);
   const summaryRef = useRef<HTMLDivElement>(null);
   const savedRef = useRef(false);
-  const baseline = useRef(JSON.stringify({ values, regex: regexText }));
+  const baseline = useRef(
+    JSON.stringify({ values, regex: regexText, attachPhrase }),
+  );
 
   const regex = values.matchMode === "regex";
   const effectiveKeywords = useMemo(
@@ -220,14 +241,21 @@ export function RuleEditor({
     [values, effectiveKeywords],
   );
 
-  const clientErrors = useMemo(() => {
+  const clientErrors = useMemo((): Record<string, string> => {
     const checked = validateRule(toRuleInput(effective));
-    return { ...(checked.ok ? {} : checked.errors), ...limitErrors(effective) };
-  }, [effective]);
+    const phraseError = draft
+      ? attachPhraseError(attachPhrase, effective.matchMode)
+      : null;
+    return {
+      ...(checked.ok ? {} : checked.errors),
+      ...limitErrors(effective),
+      ...(phraseError ? { attachPhrase: phraseError } : {}),
+    };
+  }, [effective, draft, attachPhrase]);
 
   const dirty =
-    JSON.stringify({ values, regex: regexText }) !== baseline.current &&
-    !savedRef.current;
+    JSON.stringify({ values, regex: regexText, attachPhrase }) !==
+      baseline.current && !savedRef.current;
 
   useEffect(() => {
     if (!dirty) return;
@@ -295,6 +323,21 @@ export function RuleEditor({
       requestAnimationFrame(() => summaryRef.current?.focus());
       return;
     }
+    if (draft) {
+      startTransition(async () => {
+        const result = await saveDraftAction(draft.id, effective, attachPhrase);
+        if (result.ok) {
+          savedRef.current = true;
+          toast.success("draft saved");
+          router.push("/posts");
+          return;
+        }
+        setServerErrors(result.errors);
+        requestAnimationFrame(() => summaryRef.current?.focus());
+      });
+      return;
+    }
+    if (!post) return;
     startTransition(async () => {
       const result = await saveRuleAction(
         post.mediaId,
@@ -314,6 +357,7 @@ export function RuleEditor({
   }
 
   function togglePaused() {
+    if (!post) return;
     const next = !values.active;
     startTransition(async () => {
       const result = await setRuleActiveAction(post.mediaId, next);
@@ -333,11 +377,21 @@ export function RuleEditor({
 
   function confirmDelete() {
     startTransition(async () => {
-      const result = await deleteRuleAction(post.mediaId);
+      const result = draft
+        ? draft.id === null
+          ? { ok: false as const, message: "this draft isn't saved yet." }
+          : await deleteDraftAction(draft.id)
+        : post
+          ? await deleteRuleAction(post.mediaId)
+          : { ok: false as const, message: "nothing to delete." };
       setDeleteOpen(false);
       if (result.ok) {
         savedRef.current = true;
-        toast.success("rule deleted. past events stay in the log.");
+        toast.success(
+          draft
+            ? "draft deleted"
+            : "rule deleted. past events stay in the log.",
+        );
         router.push("/posts");
       } else {
         toast.error(result.message);
@@ -386,25 +440,39 @@ export function RuleEditor({
         back to posts
       </Link>
       <PageHeader
-        title={ruleExists ? "edit rule" : "new rule"}
+        title={
+          draft
+            ? ruleExists
+              ? "edit draft rule"
+              : "new draft rule"
+            : ruleExists
+              ? "edit rule"
+              : "new rule"
+        }
         actions={
           ruleExists ? (
             <div className="flex items-center gap-2">
-              <Button variant="ghost" onClick={togglePaused} disabled={pending}>
-                {values.active ? (
-                  <Pause size={20} aria-hidden />
-                ) : (
-                  <Play size={20} aria-hidden />
-                )}
-                {values.active ? "pause" : "resume"}
-              </Button>
+              {draft ? null : (
+                <Button
+                  variant="ghost"
+                  onClick={togglePaused}
+                  disabled={pending}
+                >
+                  {values.active ? (
+                    <Pause size={20} aria-hidden />
+                  ) : (
+                    <Play size={20} aria-hidden />
+                  )}
+                  {values.active ? "pause" : "resume"}
+                </Button>
+              )}
               <Button
                 variant="ghost-destructive"
                 onClick={() => setDeleteOpen(true)}
                 disabled={pending}
               >
                 <Trash size={20} aria-hidden />
-                delete rule
+                {draft ? "delete draft" : "delete rule"}
               </Button>
             </div>
           ) : null
@@ -426,7 +494,7 @@ export function RuleEditor({
                       {formError}
                       {conflict ? " " : ""}
                     </BannerLead>
-                    {conflict ? (
+                    {conflict && post ? (
                       <a
                         href={`/posts/${encodeURIComponent(post.mediaId)}/edit`}
                         className="font-semibold underline underline-offset-2"
@@ -456,17 +524,50 @@ export function RuleEditor({
             </div>
           ) : null}
 
-          <div className="lg:hidden">
-            <PostPreview post={post} />
-          </div>
+          {post ? (
+            <div className="lg:hidden">
+              <PostPreview post={post} />
+            </div>
+          ) : null}
 
           {ruleExists ? null : (
             <RuleStarter sources={sources} onPick={applySource} />
           )}
 
+          {draft ? (
+            <>
+              <Field
+                id={fid("attachPhrase")}
+                label="caption phrase"
+                required={values.matchMode === "regex"}
+                error={errorFor("attachPhrase")}
+                help="put this in your next post's caption. the first comment on that post attaches this draft to it. leave empty to use the first keyword."
+              >
+                <Input
+                  id={fid("attachPhrase")}
+                  value={attachPhrase}
+                  maxLength={MAX_ATTACH_PHRASE_LENGTH + 20}
+                  placeholder={resolveAttachPhrase("", effectiveKeywords)}
+                  aria-invalid={errorFor("attachPhrase") ? true : undefined}
+                  aria-describedby={describedBy("attachPhrase", true)}
+                  onChange={(event) => {
+                    setAttachPhrase(event.target.value);
+                    setServerErrors({});
+                  }}
+                  onBlur={() => touch("attachPhrase")}
+                />
+              </Field>
+              <div className="lg:hidden">
+                <DraftCaptionCheck
+                  phrase={resolveAttachPhrase(attachPhrase, effectiveKeywords)}
+                />
+              </div>
+            </>
+          ) : null}
+
           <SwitchRow
             id={`${uid}-active`}
-            label="rule is active"
+            label={draft ? "draft is active" : "rule is active"}
             checked={values.active}
             onChange={(active) => change({ active })}
           />
@@ -685,13 +786,19 @@ export function RuleEditor({
               cancel
             </Button>
             <Button type="submit" loading={pending} loadingLabel="saving">
-              save rule
+              {draft ? "save draft" : "save rule"}
             </Button>
           </div>
         </fieldset>
 
         <aside className="hidden gap-6 lg:sticky lg:top-6 lg:grid">
-          <PostPreview post={post} />
+          {post ? (
+            <PostPreview post={post} />
+          ) : (
+            <DraftCaptionCheck
+              phrase={resolveAttachPhrase(attachPhrase, effectiveKeywords)}
+            />
+          )}
           <DmPreview values={values} username={username} />
           {testBox}
         </aside>
@@ -699,10 +806,13 @@ export function RuleEditor({
 
       <AlertDialog open={deleteOpen} onOpenChange={setDeleteOpen}>
         <AlertDialogContent>
-          <AlertDialogTitle>delete this rule?</AlertDialogTitle>
+          <AlertDialogTitle>
+            {draft ? "delete this draft?" : "delete this rule?"}
+          </AlertDialogTitle>
           <AlertDialogDescription>
-            new comments on this post won't get DMs. past events stay, marked
-            rule deleted.
+            {draft
+              ? "it won't attach to any post."
+              : "new comments on this post won't get DMs. past events stay, marked rule deleted."}
           </AlertDialogDescription>
           <AlertDialogFooter>
             <AlertDialogCancel autoFocus>keep it</AlertDialogCancel>
@@ -713,7 +823,7 @@ export function RuleEditor({
                 confirmDelete();
               }}
             >
-              delete rule
+              {draft ? "delete draft" : "delete rule"}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
