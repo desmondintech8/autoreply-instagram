@@ -37,6 +37,8 @@ export default async function PostsPage({
     keywords: draft.values.keywords,
     attachPhrase: draft.attachPhrase,
     createdLabel: formatPostDate(draft.createdAt),
+    createdAt: draft.createdAt.toISOString(),
+    active: draft.active,
   }));
 
   if (media.status === "not_connected") {

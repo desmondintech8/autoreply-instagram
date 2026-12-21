@@ -16,6 +16,7 @@ import {
 } from "@/components/ui/dialog";
 import { toast } from "@/components/ui/sonner";
 import { deleteDraftAction } from "./actions";
+import { CaptionCheck } from "./caption-check";
 
 // See planning/01-prd.md#f-022 and planning/decisions.md#D-038
 
@@ -24,6 +25,8 @@ export type DraftRowData = {
   keywords: string[];
   attachPhrase: string;
   createdLabel: string;
+  createdAt: string;
+  active: boolean;
 };
 
 export function DraftList({ drafts }: { drafts: DraftRowData[] }) {
@@ -78,6 +81,8 @@ export function DraftList({ drafts }: { drafts: DraftRowData[] }) {
           </li>
         ))}
       </ul>
+
+      <CaptionCheck drafts={drafts} />
 
       <AlertDialog
         open={target !== null}

@@ -24,6 +24,7 @@ import {
   getStatsByPost,
 } from "@/lib/db/queries/stats";
 import { getLatestMedia } from "@/lib/meta/media";
+import { checkCaption } from "@/lib/rules/drafts";
 import { matchComment } from "@/lib/rules/matcher";
 import { buildPreview, splitPreview } from "@/lib/rules/preview";
 import { MATCH_MODES } from "@/lib/rules/types";
@@ -502,6 +503,39 @@ export function registerTools(server: McpServer) {
         keyword: match.keyword ?? null,
         will_match: preview.willMatch,
         wont_match: preview.wontMatch,
+      });
+    },
+  );
+
+  server.registerTool(
+    "check_caption",
+    {
+      description:
+        "Check which draft rule a caption would pick up if posted now. Uses the same caption matching as auto-attach (lowercase, spaces squashed, plain contains). Pure check, nothing is saved or sent.",
+      inputSchema: z.object({
+        caption: z.string().min(1).max(2200),
+      }),
+    },
+    async ({ caption }) => {
+      const drafts = await listDrafts();
+      const check = checkCaption(drafts, caption, new Date());
+      return ok({
+        attaches_to: check.attaches
+          ? {
+              id: check.attaches.id,
+              attach_phrase: check.attaches.attachPhrase,
+              keywords: check.attaches.values.keywords,
+            }
+          : null,
+        drafts: check.rows.map(({ draft, hit }) => ({
+          id: draft.id,
+          attach_phrase: draft.attachPhrase,
+          active: draft.active,
+          in_caption: hit.found,
+          inside_longer_word: hit.insideLongerWord,
+          found_as: hit.word,
+          attaches: check.attaches?.id === draft.id,
+        })),
       });
     },
   );
