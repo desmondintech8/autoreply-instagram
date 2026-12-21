@@ -177,7 +177,15 @@ Back in your Meta app at [developers.facebook.com/apps](https://developers.faceb
 
 4. In **App roles**, **Roles**, add your second Instagram account as an **Instagram tester**. Accept the invite from that account (on instagram.com: **Settings**, **Apps and websites**, **Tester invites**).
 5. In your app's dashboard, go to **Settings**, paste the token from item 2 and click **connect**. The app stores it encrypted and renews it by itself every day.
-6. Back in Meta, switch the app from **Development** to **Live** at the top of the page. Meta asks for a privacy policy link first (**App settings**, **Basic**).
+6. In Meta, open **App settings**, **Basic** and fill in:
+
+   | Box | What to put |
+   |---|---|
+   | Privacy policy URL | `https://<your-app>.vercel.app/privacy` |
+   | User data deletion | Choose **Data deletion instructions URL** and put `https://<your-app>.vercel.app/privacy#delete` |
+
+   Your app already has this privacy page. It names your Instagram account as the contact, so people DM you to ask for their data to be deleted.
+7. Switch the app from **Development** to **Live** at the top of the page.
 
 ### Step 6. Try it
 
@@ -239,6 +247,7 @@ Other commands: `npm run lint`, `npm run typecheck`, `npm run build`.
 - **Free tiers.** Vercel Hobby and Supabase Free cover a single creator. Vercel Hobby is for non-commercial use.
 - **Instagram limits.** One private reply per comment, within 7 days of the comment, and up to 750 an hour. Comments over the limit are logged and can be retried.
 - **One account per deployment.** Each creator runs their own copy.
+- **Someone asks you to delete their data.** In Supabase, open **SQL Editor** and run `delete from autoreply.events where commenter_username = 'their_username';`. Their link clicks go with it, and Instagram's raw notifications are cleared after 30 days on their own.
 
 ## 👥 Contributors
 
