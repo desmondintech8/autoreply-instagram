@@ -34,6 +34,7 @@ Someone comments a keyword on your reel, they get a DM with your link. Optional 
 ## ✨ Features
 
 - **Comment a keyword, get a DM.** Match by "contains", whole word, exact or regex. Each keyword only fires on the post you set it on.
+- **Set it up before you post.** Make a draft rule while you write the caption. When the first comment lands on your new post, the app spots your keyword in the caption and the rule switches on for that post, so even the fastest commenter gets the DM. Paste your caption into "check a caption" to see whether it gets picked up.
 - **Follow gate.** Optionally ask people to follow you first. They tap a button, the app checks, then sends the link.
 - **One DM per person per rule.** No duplicates, even when Instagram sends the same comment twice.
 - **Per-post stats.** Matched, delivered, failed, link clicks and click rate for every reel, plus a lead list you can export as CSV.
@@ -203,7 +204,7 @@ Create a rule on one of your posts, then comment the keyword from your second ac
 
 ## 🤖 Ask Claude about your reels (MCP)
 
-You can connect the app to Claude and ask things like *"which reel had the best click rate this month?"*, *"why did DMs fail yesterday?"* or *"set up a rule on my latest reel for the keyword GUIDE"*.
+You can connect the app to Claude and ask things like *"which reel had the best click rate this month?"*, *"why did DMs fail yesterday?"*, *"set up a rule on my latest reel for the keyword GUIDE"* or *"make a draft rule for my next reel with the keyword RECIPE"*.
 
 Your connector link is your app address, then `/api/mcp/`, then the `MCP_TOKEN` value from your `.env.local`:
 
@@ -229,6 +230,7 @@ claude mcp add --transport http autoreply "https://<your-app>.vercel.app/api/mcp
 | `recent_events`, `failure_breakdown` | Recent comments on a post, and why DMs failed |
 | `create_rule`, `update_rule`, `pause_rule`, `resume_rule`, `delete_rule` | Manage your keyword rules |
 | `test_keyword` | Check whether a comment would match a rule |
+| `check_caption` | Check which draft rule a caption would pick up before you post |
 
 It cannot send DMs and never shows your tokens or passwords.
 
