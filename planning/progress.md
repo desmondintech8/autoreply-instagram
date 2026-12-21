@@ -22,7 +22,10 @@ Fixes: segmented control no-wrap, add rule button in the rule column, full failu
 README.md written (F-014): video slot, features, tech stack, setup in six steps, MCP, contributors, star history. `npm run setup` fills `.env.local` (secrets, password hash, VAPID, timezone); `npm run db:setup` runs migrations, sets the `autoreply_app` password and writes `DATABASE_URL` from one pasted Supabase session pooler string (tested on local Postgres only, not on Supabase yet). `.env.example` commented as required, optional and developer only. Vercel region `sin1`. MCP secret link `/api/mcp/<MCP_TOKEN>` for claude.ai custom connectors (D-042). Public `/privacy` page for Meta Live mode (D-043).
 
 ## Caption check (2026-12-22, branch `task/v1-caption-check`, D-044)
-"check a caption" box under drafts on the Posts page and MCP tool `check_caption`: paste a planned caption, see which draft auto-attaches, with notes for a match inside a longer word, a paused draft, or a second matching draft. Same matcher as auto-attach (`src/lib/rules/drafts.ts`). Creating drafts is still MCP only.
+"check a caption" box under drafts on the Posts page and MCP tool `check_caption`: paste a planned caption, see which draft auto-attaches, with notes for a match inside a longer word, a paused draft, or a second matching draft. Same matcher as auto-attach (`src/lib/rules/drafts.ts`). Drafts were MCP only at this point; see Draft editor below.
+
+## Draft editor (2026-12-22, branch `task/v1-draft-editor`, D-045)
+"new draft rule" button on Posts opens the rule editor in draft mode (caption phrase field plus caption check); drafts list has edit links and a paused badge. Routes `/posts/drafts/new`, `/posts/drafts/<id>/edit`.
 
 ## Next step
 1. Owner prepares: Meta developer app, IG account set to Creator/Business and public, a second IG account for commenting, Supabase project access, Vercel account, GitHub private repo `autoreply-instagram`.
