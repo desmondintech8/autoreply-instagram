@@ -6,6 +6,7 @@ import { sessionCookieName, verifySession } from "@/lib/auth/session";
 const PUBLIC_EXACT = new Set([
   "/sign-in",
   "/sign-out",
+  "/privacy",
   "/api/webhook",
   "/api/mcp",
 ]);
