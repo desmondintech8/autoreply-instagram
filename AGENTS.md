@@ -18,8 +18,8 @@ autoreply-instagram: self-hosted, $0, open-source ManyChat for Instagram (commen
 | Integration tests | `npm run test:integration` (needs `TEST_DATABASE_URL`, local Docker Postgres) |
 | E2E / browser | `npm run test:e2e` |
 | Build | `npm run build` |
-| Secrets | `npm run gen-secrets`, `npm run hash-password`, `npm run vapid` |
-| DB | `npm run db:generate`, `npm run db:migrate` |
+| Secrets | `npm run setup` (fills `.env.local`), or `npm run gen-secrets`, `npm run hash-password`, `npm run vapid` |
+| DB | `npm run db:setup` (migrate + app role + `DATABASE_URL`), `npm run db:generate`, `npm run db:migrate` |
 
 ## Repo map
 | Path | Purpose |
@@ -64,3 +64,13 @@ autoreply-instagram: self-hosted, $0, open-source ManyChat for Instagram (commen
 - Every mapped T-xxx in `planning/04-test-spec.md` ticked.
 - Blind verifier PASS (des-build), with screenshots for UI changes.
 - `planning/progress.md` updated.
+
+<!-- BEGIN:nextjs-agent-rules -->
+
+## This is NOT the Next.js you know
+
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+
+This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+
+<!-- END:nextjs-agent-rules -->

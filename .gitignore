@@ -29,3 +29,6 @@ playwright/.cache/
 
 # claude local settings
 .claude/settings.local.json
+
+# local screenshots from review runs
+screenshots/
