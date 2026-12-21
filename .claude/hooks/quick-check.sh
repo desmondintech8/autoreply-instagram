@@ -6,7 +6,13 @@ input="$(cat)"
 cd "${CLAUDE_PROJECT_DIR:-.}" || exit 0
 [ -f package.json ] && [ -d node_modules ] || exit 0
 jq -e '.scripts.test' package.json >/dev/null 2>&1 || exit 0
-if ! out="$(timeout 45 npm test --silent 2>&1)"; then
+run_limited() {
+  if command -v timeout >/dev/null 2>&1; then timeout 45 "$@"
+  elif command -v gtimeout >/dev/null 2>&1; then gtimeout 45 "$@"
+  else perl -e 'alarm shift; exec @ARGV' 45 "$@"
+  fi
+}
+if ! out="$(run_limited npm test --silent 2>&1)"; then
   printf 'Unit tests failing:\n%s\n' "$(printf '%s' "$out" | tail -40)" >&2
   exit 2
 fi
