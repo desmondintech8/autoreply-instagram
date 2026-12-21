@@ -18,6 +18,9 @@ Scope: MVP = SP-001 to SP-003 + F-001 to F-011 (11 features). v1 = F-012 to F-01
 ## UX batch (2026-12-15, branch `task/v1-ux-batch`, merged to `preview`)
 Fixes: segmented control no-wrap, add rule button in the rule column, full failure reason plus Meta error on post detail, sign-in tagline. Features: DM preview in the rule editor, setup checklist on Home, start a rule from the last rule or another post's, retry failed and rate-limited DMs within 7 days (F-019), Posts sorting and two-line captions, leads CSV export (`/api/export/leads`), web push and installable PWA plus a post-spike alert at 20 matched comments an hour (F-012). lint, typecheck and build green; checked locally against a fake Meta API. No schema change. Push needs `VAPID_*` env vars (`npm run vapid`). Automated tests still deferred (D-035).
 
+## README and easy setup (2026-12-22, branch `task/v1-readme-setup`)
+README.md written (F-014): video slot, features, tech stack, setup in six steps, MCP, contributors, star history. `npm run setup` fills `.env.local` (secrets, password hash, VAPID, timezone); `npm run db:setup` runs migrations, sets the `autoreply_app` password and writes `DATABASE_URL` from one pasted Supabase session pooler string (tested on local Postgres only, not on Supabase yet). `.env.example` commented as required, optional and developer only. Vercel region `sin1`. MCP secret link `/api/mcp/<MCP_TOKEN>` for claude.ai custom connectors (D-042). Open: Meta Live mode needs a privacy policy URL and the app has no privacy page.
+
 ## Next step
 1. Owner prepares: Meta developer app, IG account set to Creator/Business and public, a second IG account for commenting, Supabase project access, Vercel account, GitHub private repo `autoreply-instagram`.
 2. des-build Phase 0: SP-001 (comment webhook with Standard Access + Live mode), SP-002 (postback grants follow-status consent), SP-003 (button in private reply). If SP-001 fails: stop and ask the owner (no polling, D-005).
@@ -34,4 +37,4 @@ Fixes: segmented control no-wrap, add rule button in the rule column, full failu
 | 6 | CL-011 14-day window timezone | Owner timezone |
 | 7 | CL-012 setup banner wording | Builder proposes, owner reviews in screenshots |
 | 8 | CL-006 `stuck_processing` alert | Yes, same as other DM failures (throttled 1/hour) |
-| 9 | Claude.ai web connector may need OAuth for MCP | Static token in Claude Code first; revisit in v1 |
+| 9 | Claude.ai web connector may need OAuth for MCP | Resolved by D-042: secret link `/api/mcp/<MCP_TOKEN>`; OAuth later |

@@ -45,4 +45,5 @@ Format: ID, date, context, decision, rejected options, why, affects.
 | D-039 | 2026-12-06 | Analytics visuals | Home: funnel + outcome donut; post detail: daily line chart since publish; hand-drawn SVG with tokens | Chart library (Recharts) | No new dependency, server-rendered, brand colours | 01-prd F-009.5, F-009.6 |
 | D-040 | 2026-12-06 | Rule editor UX | Red asterisk for required fields; live match preview from the real matcher | "(required)" text | Owner request | 01-prd F-004.8, F-004.9 |
 | D-041 | 2026-12-06 | Interface for Claude Code | MCP only, no CLI | MCP + CLI, Cloudflare code mode | About 12 tools; Claude Code and claude.ai both speak MCP | 01-prd F-013 |
+| D-042 | 2026-12-22 | MCP from claude.ai custom connectors (open question 9) | Second endpoint `/api/mcp/<MCP_TOKEN>`: the token is part of the link, wrong token returns 404; bearer endpoint `/api/mcp` stays | OAuth now; bearer only | Claude's connector screen takes a URL with OAuth or no auth, no custom header; OAuth deferred. Risk accepted: the link is a password and appears in request logs, so rotate `MCP_TOKEN` if it leaks | 01-prd F-013; README |
 
