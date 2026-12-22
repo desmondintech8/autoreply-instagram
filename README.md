@@ -21,15 +21,11 @@ Someone comments a keyword on your reel, they get a DM with your link. Optional 
 
 ## 🎬 Video tutorial
 
-<!--
-  After uploading to YouTube, replace YOUTUBE_VIDEO_ID (both places below)
-  with the id from the video URL: https://www.youtube.com/watch?v=YOUTUBE_VIDEO_ID
-  GitHub does not play embedded videos, so this shows the thumbnail and opens YouTube on click.
--->
-
-<a href="https://www.youtube.com/watch?v=YOUTUBE_VIDEO_ID">
-  <img src="https://img.youtube.com/vi/YOUTUBE_VIDEO_ID/maxresdefault.jpg" alt="Watch the autoreply-instagram tutorial on YouTube" width="720" />
+<a href="https://www.youtube.com/watch?v=W2jCOlkYtgQ">
+  <img src="https://img.youtube.com/vi/W2jCOlkYtgQ/maxresdefault.jpg" alt="Watch the autoreply-instagram tutorial on YouTube" width="720" />
 </a>
+
+[▶ Watch the tutorial on YouTube](https://www.youtube.com/watch?v=W2jCOlkYtgQ)
 
 ## ✨ Features
 
