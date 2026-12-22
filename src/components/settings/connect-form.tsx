@@ -112,8 +112,8 @@ export function ConnectForm({
         </div>
         {error ? <FieldError>{error}</FieldError> : null}
         <FieldHelp id="ig-token-help">
-          generate it in your meta app under instagram login. see the readme for
-          the steps.
+          generate it in your meta app under generate access tokens. see the
+          readme for the steps.
         </FieldHelp>
         <div>
           <Button

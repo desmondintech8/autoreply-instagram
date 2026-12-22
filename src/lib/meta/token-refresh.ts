@@ -4,6 +4,9 @@ import type { getAccount } from "@/lib/db/queries/account";
 import { saveRefreshError, saveRefreshedToken } from "@/lib/db/queries/cron";
 import { getEnv } from "@/lib/env";
 import { refreshLongLivedToken } from "./client";
+import { isInstagramLoginToken } from "./version";
+
+// See planning/decisions.md#D-046
 
 type Account = NonNullable<Awaited<ReturnType<typeof getAccount>>>;
 
@@ -18,9 +21,11 @@ export async function refreshAccountToken(
   }
   const key = getEnv().TOKEN_ENCRYPTION_KEY;
   try {
-    const result = await refreshLongLivedToken(
-      decryptToken(account.accessTokenEnc, key),
-    );
+    const token = decryptToken(account.accessTokenEnc, key);
+    if (!isInstagramLoginToken(token)) {
+      return { outcome: "skipped", expiresAt: account.tokenExpiresAt };
+    }
+    const result = await refreshLongLivedToken(token);
     if (!result.ok) {
       await saveRefreshError(account.id, result.error.message);
       return { outcome: "failed", expiresAt: account.tokenExpiresAt };

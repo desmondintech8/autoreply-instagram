@@ -16,7 +16,11 @@ import {
   type RuleRecord,
 } from "@/lib/db/queries/rules";
 import { getEnv } from "@/lib/env";
-import { type MessageButton, sendPrivateReply } from "@/lib/meta/client";
+import {
+  getUserProfile,
+  type MessageButton,
+  sendPrivateReply,
+} from "@/lib/meta/client";
 import { getMediaCaption } from "@/lib/meta/media";
 import {
   type CommentChangeValue,
@@ -35,11 +39,12 @@ import {
 import { generateLinkCode } from "./link-code";
 import { postPublicReply } from "./public-reply";
 
-// See planning/01-prd.md#f-005-comment-matching-and-scoping-mvp, planning/01-prd.md#f-022 and planning/decisions.md#D-026, D-038
+// See planning/01-prd.md#f-005-comment-matching-and-scoping-mvp, planning/01-prd.md#f-022 and planning/decisions.md#D-026, D-038, D-047
 
 export const GATE_PAYLOAD_PREFIX = "gate:";
 const GATE_BUTTON_TITLE = "I followed ✅";
 const DEFAULT_LINK_BUTTON_TITLE = "Get the link";
+const FOLLOW_CHECK_TIMEOUT_MS = 3000;
 
 export type CommentJob = () => Promise<void>;
 
@@ -139,6 +144,7 @@ export async function ingestComment(
       eventId,
       ruleId: rule.id,
       commentId,
+      commenterIgsid: fromId,
       linkCode,
       accessTokenEnc: account.accessTokenEnc,
       igUserId: account.igUserId,
@@ -168,6 +174,7 @@ export async function retryEvent(eventId: number): Promise<RetryResult> {
     eventId,
     ruleId: claim.ruleId,
     commentId: claim.commentId,
+    commenterIgsid: claim.commenterIgsid,
     linkCode: claim.linkCode,
     accessTokenEnc: account.accessTokenEnc,
     igUserId: account.igUserId,
@@ -176,10 +183,16 @@ export async function retryEvent(eventId: number): Promise<RetryResult> {
   return { ok: true, outcome: outcome ?? "failed" };
 }
 
+async function isKnownFollower(token: string, igsid: string) {
+  const profile = await getUserProfile(token, igsid, FOLLOW_CHECK_TIMEOUT_MS);
+  return profile.ok && profile.data.is_user_follow_business === true;
+}
+
 async function deliver(args: {
   eventId: number;
   ruleId: number;
   commentId: string;
+  commenterIgsid: string;
   linkCode: string;
   accessTokenEnc: string;
   igUserId: string;
@@ -203,7 +216,9 @@ async function deliver(args: {
     const env = getEnv();
     const token = decryptToken(args.accessTokenEnc, env.TOKEN_ENCRYPTION_KEY);
 
-    const gated = rule.followRequired;
+    const gated =
+      rule.followRequired &&
+      !(await isKnownFollower(token, args.commenterIgsid));
     const buttons: MessageButton[] = gated
       ? [
           {

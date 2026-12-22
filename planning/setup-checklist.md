@@ -79,6 +79,7 @@ If the pooler rejects `autoreply_app.<project-ref>`, stop there: that is open ri
 ## 5. Meta app
 Meta renames these screens often, so labels may differ slightly.
 
+- [ ] New Meta apps use Unified login (D-046): follow README step 5 instead of the Instagram login items below
 - [ ] Create an app: use case **Other**, type **Business**
 - [ ] Add the **Instagram** product and open **API setup with Instagram login** (some pages say "Instagram business login")
 - [ ] Add your Instagram account. Give the second account a role on the app too, and accept the invite from it.

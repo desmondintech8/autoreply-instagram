@@ -167,6 +167,7 @@ export type RetryClaim =
       id: number;
       ruleId: number;
       commentId: string;
+      commenterIgsid: string;
       linkCode: string;
     }
   | { status: "not_retriable" }
@@ -209,6 +210,7 @@ export async function claimEventForRetry(
       id,
       ruleId: row.ruleId,
       commentId: row.commentId,
+      commenterIgsid: row.commenterIgsid,
       linkCode: claimed.linkCode,
     };
   } catch (error) {
