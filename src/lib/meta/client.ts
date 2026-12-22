@@ -1,4 +1,4 @@
-import { graphUrl } from "./version";
+import { accountPath, graphUrl } from "./version";
 
 export type MetaError = {
   code: number | null;
@@ -18,6 +18,7 @@ export type MessageButton =
 export type OutgoingMessage = { text: string; buttons?: MessageButton[] };
 
 export type MeResult = { user_id?: string; id?: string; username: string };
+export type AssignedAccount = { id: string; username?: string };
 export type MediaItem = {
   id: string;
   caption?: string;
@@ -44,13 +45,14 @@ type RequestOptions = {
   body?: unknown;
   token: string;
   tokenInQuery?: boolean;
+  timeoutMs?: number;
 };
 
 async function call<T>(
   path: string,
   opts: RequestOptions,
 ): Promise<MetaResult<T>> {
-  const url = new URL(graphUrl(path));
+  const url = new URL(graphUrl(path, opts.token));
   for (const [k, v] of Object.entries(opts.query ?? {})) {
     url.searchParams.set(k, v);
   }
@@ -66,6 +68,7 @@ async function call<T>(
       headers,
       body: opts.body === undefined ? undefined : JSON.stringify(opts.body),
       cache: "no-store",
+      signal: opts.timeoutMs ? AbortSignal.timeout(opts.timeoutMs) : undefined,
     });
   } catch {
     return {
@@ -119,8 +122,26 @@ export function getMe(token: string) {
   });
 }
 
-export function listMedia(token: string, limit = 25) {
-  return call<{ data: MediaItem[] }>("me/media", {
+export function listAssignedAccounts(token: string) {
+  return call<{ data?: AssignedAccount[] }>("me/assigned_instagram_accounts", {
+    token,
+    query: { fields: "id,username" },
+  });
+}
+
+export function getTokenApp(token: string) {
+  return call<{ id?: string }>("app", { token, query: { fields: "id" } });
+}
+
+export function inspectToken(token: string, appId: string, appSecret: string) {
+  return call<{ data?: { expires_at?: number } }>("debug_token", {
+    token: `${appId}|${appSecret}`,
+    query: { input_token: token },
+  });
+}
+
+export function listMedia(token: string, igUserId: string, limit = 25) {
+  return call<{ data: MediaItem[] }>(accountPath(token, igUserId, "media"), {
     token,
     query: {
       fields: "id,caption,media_type,permalink,thumbnail_url,timestamp",
@@ -129,12 +150,15 @@ export function listMedia(token: string, limit = 25) {
   });
 }
 
-export function subscribeApp(token: string, fields = WEBHOOK_FIELDS) {
-  return call<{ success: boolean }>("me/subscribed_apps", {
-    token,
-    method: "POST",
-    query: { subscribed_fields: fields },
-  });
+export function subscribeApp(
+  token: string,
+  igUserId: string,
+  fields = WEBHOOK_FIELDS,
+) {
+  return call<{ success: boolean }>(
+    accountPath(token, igUserId, "subscribed_apps"),
+    { token, method: "POST", query: { subscribed_fields: fields } },
+  );
 }
 
 export function sendPrivateReply(
@@ -174,9 +198,14 @@ export function replyToComment(token: string, commentId: string, text: string) {
   });
 }
 
-export function getUserProfile(token: string, igsid: string) {
+export function getUserProfile(
+  token: string,
+  igsid: string,
+  timeoutMs?: number,
+) {
   return call<UserProfile>(igsid, {
     token,
+    timeoutMs,
     query: {
       fields: "name,username,is_user_follow_business,is_business_follow_user",
     },

@@ -3,7 +3,7 @@ import { decryptToken } from "@/lib/crypto/token-cipher";
 import { getAccount } from "@/lib/db/queries/account";
 import { listLiveRuleMediaIds } from "@/lib/db/queries/rules";
 import { getEnv } from "@/lib/env";
-import { graphUrl } from "./version";
+import { accountPath, graphUrl } from "./version";
 
 // See planning/01-prd.md#f-004-reel-rules-mvp
 
@@ -67,7 +67,9 @@ async function fetchLatestMedia(): Promise<MediaListResult> {
     return { status: "error", message: "couldn't read the stored token" };
   }
 
-  const url = new URL(graphUrl("me/media"));
+  const url = new URL(
+    graphUrl(accountPath(token, account.igUserId, "media"), token),
+  );
   url.searchParams.set("fields", MEDIA_FIELDS);
   url.searchParams.set("limit", "25");
   try {
@@ -129,7 +131,7 @@ export async function getMediaCaption(
   try {
     const token = decryptToken(accessTokenEnc, getEnv().TOKEN_ENCRYPTION_KEY);
     const res = await fetch(
-      graphUrl(encodeURIComponent(mediaId)) + `?fields=${MEDIA_FIELDS}`,
+      graphUrl(encodeURIComponent(mediaId), token) + `?fields=${MEDIA_FIELDS}`,
       {
         headers: { Authorization: `Bearer ${token}` },
         cache: "no-store",

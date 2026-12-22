@@ -54,7 +54,7 @@ Someone comments a keyword on your reel, they get a DM with your link. Optional 
 | UI | Tailwind CSS 4, Radix UI, Phosphor icons |
 | Data | Postgres on Supabase, Drizzle ORM and plain SQL migrations |
 | Hosting | Vercel Hobby, one daily cron |
-| Instagram | Official Instagram API with Instagram Login (no scraping, no unofficial APIs) |
+| Instagram | Official Instagram API with Unified Login or Instagram Login (no scraping, no unofficial APIs) |
 | Extras | `re2js` for safe regex, `web-push` for phone alerts, Model Context Protocol server |
 
 ## 🧭 How it works
@@ -88,8 +88,9 @@ flowchart LR
 ### Step 1. Create your Meta app
 
 1. Go to [developers.facebook.com/apps](https://developers.facebook.com/apps) and click **Create app**.
-2. For the use case, pick **Other**. For the app type, pick **Business**. Give it any name.
-3. In the left menu, open **App settings**, then **Basic**. Next to **App secret**, click **Show** and copy it. You will need it in step 2.
+2. For the use case, pick **Manage messaging & content on Instagram** if you see it. If not, pick **Other**, then the app type **Business**. Give it any name.
+3. Connect the app to a **business portfolio** when Meta asks. You can create one for free on that screen.
+4. In the left menu, open **App settings**, then **Basic**. Next to **App secret**, click **Show** and copy it. You will need it in step 2.
 
 Meta renames its screens often, so the labels may be a little different for you.
 
@@ -162,9 +163,11 @@ The app runs in Singapore (`sin1` in `vercel.json`). If your Supabase project is
 
 Back in your Meta app at [developers.facebook.com/apps](https://developers.facebook.com/apps):
 
-1. In the left menu, click **Add product** and add **Instagram**. Open **API setup with Instagram login**.
-2. **Generate access tokens:** click **Add account** and log in to your Instagram account. Then click **Generate token** next to it and copy the token.
-3. **Configure webhooks:** fill in these and click **Verify and save**, then turn on the three fields:
+1. Open **API setup with Unified login**. It is under **Instagram** in the left menu, or under **Use cases**, **Customize**. If it asks for a business portfolio, connect one.
+2. **Add testers:** in **App roles**, **Roles**, add your main Instagram account and your second one as **Instagram testers**. Then accept both invites. In a computer browser, log in to instagram.com as each account, open [Apps and websites](https://www.instagram.com/accounts/manage_access/), click **Tester invites**, then **Accept**. No notification is sent, and the phone app may not show the invite.
+3. **Configure your app:** click **Create new configuration**. Click **Edit permissions** and keep only `instagram_basic`, `instagram_manage_messages` and `instagram_manage_comments`. Leave **Redirect URL** empty.
+4. **Generate access tokens:** click **Add account** and pick your main account. Click **Generate token** and copy the token right away, because Meta shows it only once.
+5. **Configure webhooks:** fill in these and click **Verify and save**, then turn on the three fields:
 
    | Box | What to put |
    |---|---|
@@ -172,9 +175,8 @@ Back in your Meta app at [developers.facebook.com/apps](https://developers.faceb
    | Verify token | The `META_VERIFY_TOKEN` value from your `.env.local` |
    | Webhook fields | `comments`, `messages`, `messaging_postbacks` |
 
-4. In **App roles**, **Roles**, add your second Instagram account as an **Instagram tester**. Accept the invite from that account (on instagram.com: **Settings**, **Apps and websites**, **Tester invites**).
-5. In your app's dashboard, go to **Settings**, paste the token from item 2 and click **connect**. The app stores it encrypted and renews it by itself every day.
-6. In Meta, open **App settings**, **Basic** and fill in:
+6. In your app's dashboard, go to **Settings**, paste the token and click **connect**. The app stores it encrypted and turns on the webhooks for your account.
+7. In Meta, open **App settings**, **Basic** and fill in:
 
    | Box | What to put |
    |---|---|
@@ -182,7 +184,10 @@ Back in your Meta app at [developers.facebook.com/apps](https://developers.faceb
    | User data deletion | Choose **Data deletion instructions URL** and put `https://<your-app>.vercel.app/privacy#delete` |
 
    Your app already has this privacy page. It names your Instagram account as the contact, so people DM you to ask for their data to be deleted.
-7. Switch the app from **Development** to **Live** at the top of the page.
+8. Switch the app from **Development** to **Live** at the top of the page. You can skip **Complete App Review** if you only use the app for your own Instagram account.
+
+> [!NOTE]
+> **Does your Meta app say "API setup with Instagram login" instead?** Older Meta apps still have it, and it works too. Generate the token there and paste it the same way. That token lasts 60 days and the app renews it every day.
 
 ### Step 6. Try it
 
@@ -191,7 +196,7 @@ Create a rule on one of your posts, then comment the keyword from your second ac
 <details>
 <summary><b>Something not working?</b></summary>
 
-- **Comments don't show up in the app.** Open your Vercel project, **Logs**, and look for `/api/webhook`. A `403` means the app secret doesn't match: in Meta, on the **API setup with Instagram login** page, copy the **Instagram app secret** instead, put it in `META_APP_SECRET` in Vercel, redeploy and comment again.
+- **Comments don't show up in the app.** Open your Vercel project, **Logs**, and look for `/api/webhook`. A `403` means the app secret doesn't match: copy the **App secret** again from **App settings**, **Basic** (older apps: the **Instagram app secret** on the **API setup with Instagram login** page), put it in `META_APP_SECRET` in Vercel, redeploy and comment again.
 - **`npm run db:setup` says the password is wrong.** Reset it in Supabase under **Project Settings**, **Database**, then run it again.
 - **`npm run db:setup` says "direct connection".** In Supabase's **Connect** window, copy the **Session pooler** string, not the direct one.
 - **Sign out of every device.** Change `SESSION_SECRET` in Vercel and redeploy.
