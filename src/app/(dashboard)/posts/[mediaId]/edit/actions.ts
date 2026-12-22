@@ -7,6 +7,7 @@ import {
   toRuleInput,
 } from "@/components/rules/form-values";
 import { requireOwner } from "@/lib/auth/guard";
+import { describeFailure } from "@/lib/db/failure";
 import {
   createRule,
   getLiveRuleByMedia,
@@ -24,8 +25,6 @@ export type SaveRuleResult =
   | { ok: false; errors: Record<string, string>; conflict?: boolean };
 
 export type SimpleResult = { ok: true } | { ok: false; message: string };
-
-const GENERIC_ERROR = "something broke on our side. try again in a bit.";
 
 function refresh(mediaId: string) {
   revalidatePath("/posts");
@@ -103,8 +102,8 @@ export async function saveRuleAction(
         };
       }
     }
-  } catch {
-    return { ok: false, errors: { form: GENERIC_ERROR } };
+  } catch (error) {
+    return { ok: false, errors: { form: describeFailure("save rule", error) } };
   }
   refresh(mediaId);
   return { ok: true };
@@ -120,8 +119,8 @@ export async function setRuleActiveAction(
     if (!existing || !(await setRuleActive(existing.id, active))) {
       return { ok: false, message: "this rule no longer exists." };
     }
-  } catch {
-    return { ok: false, message: GENERIC_ERROR };
+  } catch (error) {
+    return { ok: false, message: describeFailure("pause rule", error) };
   }
   refresh(mediaId);
   return { ok: true };
@@ -134,8 +133,8 @@ export async function deleteRuleAction(mediaId: string): Promise<SimpleResult> {
     if (!existing || !(await softDeleteRule(existing.id))) {
       return { ok: false, message: "this rule no longer exists." };
     }
-  } catch {
-    return { ok: false, message: GENERIC_ERROR };
+  } catch (error) {
+    return { ok: false, message: describeFailure("delete rule", error) };
   }
   refresh(mediaId);
   return { ok: true };
