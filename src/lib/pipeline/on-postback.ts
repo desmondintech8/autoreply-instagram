@@ -20,13 +20,14 @@ import {
 import { messagingItemSchema, type WebhookEvent } from "@/lib/meta/payloads";
 import { GATE_PAYLOAD_PREFIX } from "./on-comment";
 
-// See planning/01-prd.md#f-006-dm-delivery-and-follow-gate-mvp and CL-002 to CL-004
+// See planning/01-prd.md#f-006-dm-delivery-and-follow-gate-mvp and CL-002 to CL-004, planning/decisions.md#D-048
 
 const GATE_BUTTON_TITLE = "I followed ✅";
 const DEFAULT_LINK_BUTTON_TITLE = "Get the link";
 const NOT_FOLLOWING_TEXT =
   "hmm, not seeing a follow yet. follow me, then tap the button again 👇";
-const EXHAUSTED_TEXT = "no worries, no more checks for this one";
+const EXHAUSTED_TEXT =
+  "still not seeing a follow, so i'll stop checking here. DM me if you think that's a mistake 🙏";
 const UNAVAILABLE_TEXT = "having trouble checking, tap again in a bit";
 const UNAVAILABLE_ALERT =
   "Follow status could not be read for a gate check. Commenters are asked to tap again; no links were sent.";
