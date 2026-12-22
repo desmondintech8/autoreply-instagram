@@ -27,6 +27,11 @@ README.md written (F-014): video slot, features, tech stack, setup in six steps,
 ## Draft editor (2026-12-22, branch `task/v1-draft-editor`, D-045)
 "new draft rule" button on Posts opens the rule editor in draft mode (caption phrase field plus caption check); drafts list has edit links and a paused badge. Routes `/posts/drafts/new`, `/posts/drafts/<id>/edit`.
 
+## Unified login and follow gate (2026-12-23, branch `task/v1-unified-login`, D-046, D-047)
+Works with tokens from Meta's Unified login as well as Instagram Login. Followers Meta can already confirm skip the gate DM. README step 1 and 5 rewritten for new Meta apps. `npm run db:setup` confirmed on a real Supabase project. No schema change.
+
+Spike results with a Unified login token: SP-003 passed (private reply with web_url and postback buttons delivered). SP-002 not passed yet: profile lookup returned error 230 after a button tap and after a typed reply, while no app was subscribed to the account's webhooks; repeat once connected. SP-001 not run yet.
+
 ## Next step
 1. Owner prepares: Meta developer app, IG account set to Creator/Business and public, a second IG account for commenting, Supabase project access, Vercel account, GitHub private repo `autoreply-instagram`.
 2. des-build Phase 0: SP-001 (comment webhook with Standard Access + Live mode), SP-002 (postback grants follow-status consent), SP-003 (button in private reply). If SP-001 fails: stop and ask the owner (no polling, D-005).

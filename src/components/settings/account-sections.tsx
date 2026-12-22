@@ -82,14 +82,20 @@ export function TokenHealthCard({ account }: { account: AccountSummary }) {
           <dd>
             {account.tokenExpiresAt
               ? `${formatAbsolute(account.tokenExpiresAt)} (${formatRelative(account.tokenExpiresAt)})`
-              : "unknown"}
+              : account.refreshes
+                ? "unknown"
+                : "no expiry date"}
           </dd>
-          <dt className="text-text-muted">last refresh</dt>
-          <dd>
-            {account.lastRefreshAt
-              ? `${formatAbsolute(account.lastRefreshAt)}, ${account.lastRefreshError ? "failed" : "worked"}`
-              : "not yet"}
-          </dd>
+          {account.refreshes ? (
+            <>
+              <dt className="text-text-muted">last refresh</dt>
+              <dd>
+                {account.lastRefreshAt
+                  ? `${formatAbsolute(account.lastRefreshAt)}, ${account.lastRefreshError ? "failed" : "worked"}`
+                  : "not yet"}
+              </dd>
+            </>
+          ) : null}
           {account.lastRefreshError ? (
             <>
               <dt className="text-text-muted">refresh error</dt>
@@ -105,7 +111,11 @@ export function TokenHealthCard({ account }: { account: AccountSummary }) {
               : "never"}
           </dd>
         </dl>
-        <p className="text-caption text-text-muted">refresh runs daily</p>
+        <p className="text-caption text-text-muted">
+          {account.refreshes
+            ? "refresh runs daily"
+            : "this kind of token doesn't need a refresh"}
+        </p>
       </CardContent>
     </Card>
   );

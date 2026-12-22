@@ -2,11 +2,13 @@ import { latestWebhookLogs } from "../src/lib/db/queries/webhook-log";
 import {
   getMe,
   getUserProfile,
+  listAssignedAccounts,
   listMedia,
   type MetaResult,
   sendPrivateReply,
   subscribeApp,
 } from "../src/lib/meta/client";
+import { isInstagramLoginToken } from "../src/lib/meta/version";
 
 function token(): string {
   const value = process.env.IG_SPIKE_TOKEN;
@@ -17,7 +19,22 @@ function token(): string {
   return value;
 }
 
-function show<T>(result: MetaResult<T>) {
+async function accountId(t: string): Promise<string> {
+  if (!isInstagramLoginToken(t)) {
+    const assigned = await listAssignedAccounts(t);
+    if (!assigned.ok) throw new Error(assigned.error.message);
+    const id = assigned.data.data?.[0]?.id;
+    if (!id) throw new Error("No account id returned");
+    return id;
+  }
+  const me = await getMe(t);
+  if (!me.ok) throw new Error(me.error.message);
+  const id = me.data.user_id ?? me.data.id;
+  if (!id) throw new Error("No account id returned");
+  return id;
+}
+
+function show(result: MetaResult<unknown>) {
   if (result.ok) console.log(JSON.stringify(result.data, null, 2));
   else {
     console.error(
@@ -31,18 +48,19 @@ async function main() {
   const [command, arg] = process.argv.slice(2);
   switch (command) {
     case "me":
-      return show(await getMe(token()));
+      return show(
+        isInstagramLoginToken(token())
+          ? await getMe(token())
+          : await listAssignedAccounts(token()),
+      );
     case "media":
-      return show(await listMedia(token(), 25));
+      return show(await listMedia(token(), await accountId(token()), 25));
     case "subscribe":
-      return show(await subscribeApp(token()));
+      return show(await subscribeApp(token(), await accountId(token())));
     case "private-reply": {
       if (!arg) throw new Error("usage: spike private-reply <commentId>");
       const t = token();
-      const me = await getMe(t);
-      if (!me.ok) return show(me);
-      const igUserId = me.data.user_id ?? me.data.id;
-      if (!igUserId) throw new Error("No account id returned");
+      const igUserId = await accountId(t);
       return show(
         await sendPrivateReply(t, igUserId, arg, {
           text: "Spike test: tap a button below.",

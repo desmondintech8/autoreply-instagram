@@ -64,7 +64,9 @@ export async function BannerStack() {
           token expires{" "}
           {days === 0 ? "today" : `in ${days} ${days === 1 ? "day" : "days"}`}.
         </BannerLead>{" "}
-        the daily refresh will keep trying.{" "}
+        {account.lastRefreshAt
+          ? "the daily refresh will keep trying."
+          : "generate a new one in your meta app and replace it."}{" "}
         <BannerLink href="/settings">open settings →</BannerLink>
       </Banner>,
     );
