@@ -7,6 +7,7 @@ import {
   toRuleInput,
 } from "@/components/rules/form-values";
 import { requireOwner } from "@/lib/auth/guard";
+import { describeFailure } from "@/lib/db/failure";
 import {
   createDraftRule,
   deleteDraft,
@@ -16,8 +17,6 @@ import { validateRule } from "@/lib/rules/validate";
 import { attachPhraseError, resolveAttachPhrase } from "./attach-phrase";
 
 // See planning/01-prd.md#f-022 and planning/decisions.md#D-045
-
-const GENERIC_ERROR = "something broke on our side. try again in a bit.";
 
 export type DeleteDraftResult = { ok: true } | { ok: false; message: string };
 
@@ -33,8 +32,8 @@ export async function deleteDraftAction(
     if (!(await deleteDraft(id))) {
       return { ok: false, message: "this draft no longer exists." };
     }
-  } catch {
-    return { ok: false, message: GENERIC_ERROR };
+  } catch (error) {
+    return { ok: false, message: describeFailure("delete draft", error) };
   }
   revalidatePath("/posts");
   return { ok: true };
@@ -75,8 +74,11 @@ export async function saveDraftAction(
       }
       savedId = id;
     }
-  } catch {
-    return { ok: false, errors: { form: GENERIC_ERROR } };
+  } catch (error) {
+    return {
+      ok: false,
+      errors: { form: describeFailure("save draft", error) },
+    };
   }
   revalidatePath("/posts");
   return { ok: true, id: savedId };
